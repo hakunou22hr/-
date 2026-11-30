@@ -32,7 +32,9 @@ export function filmState(edition,time) {
     pCamera=scene===0?smooth(p):0
   }else if(isPeak){
     const hit=vertical?19.1:68
-    const u=(time-hit)/(time<hit?hit-start:end-hit)
+    const pause=.36
+    const delta=time-hit
+    const u=delta<0?delta/(hit-start):Math.max(0,delta-pause)/(end-hit-pause)
     x=crossing(u,0)
     shock=time>=hit&&time-hit<1.6?Math.max(.001,time-hit):0
   }else if(world==='fabric'){
@@ -193,7 +195,7 @@ function captions(s,state) {
   if(edition==='reel'){
     if(scene===1){
       badge(s,'接線の傾きと凹凸');readings(s,state)
-      panel(s,[x<2?'傾きは減少する。曲線は上に凸。':'傾きは増加する。曲線は下に凸。'],{formula:x<2?'f″(x) < 0':'f″(x) > 0',accent:color})
+      panel(s,[x<2?'傾きは減少する。曲線は上に凸。':x>2?'傾きは増加する。曲線は下に凸。':'接線の角度の変化率は 0。'],{formula:x<2?'f″(x) < 0':x>2?'f″(x) > 0':'f″(x) = 0',accent:color})
     }
     if(scene===2){
       badge(s,'傾きを、もう一度微分する')
@@ -210,7 +212,7 @@ function captions(s,state) {
   }
   if(scene===1){
     badge(s,'曲線の凹凸')
-    panel(s,[x<2?'接線の傾きが減少する → 上に凸':'接線の傾きが増加する → 下に凸','地形の変形は曲線の凹凸を表す映像上の比喩。'],{formula:x<2?'f″(x) < 0':'f″(x) > 0',accent:color})
+    panel(s,[x<2?'接線の傾きが減少する → 上に凸':x>2?'接線の傾きが増加する → 下に凸':'ここでは傾きの変化率が 0。','地形の変形は曲線の凹凸を表す映像上の比喩。'],{formula:x<2?'f″(x) < 0':x>2?'f″(x) > 0':'f″(x) = 0',accent:color})
   }
   if(scene===2){
     readings(s,state)
@@ -218,7 +220,7 @@ function captions(s,state) {
   }
   if(scene===3){
     readings(s,state)
-    panel(s,['接線の傾きの変化率。x が増える向きで観察する。',x<2?'傾きが減少 · 時計回り':'傾きが増加 · 反時計回り'],{title:'第二次導関数',formula:'f″(x) = (f′)′(x)',accent:color})
+    panel(s,['接線の傾きの変化率。x が増える向きで観察する。',x<2?'傾きが減少 · 時計回り':x>2?'傾きが増加 · 反時計回り':'この瞬間の角度の変化率は 0。'],{title:'第二次導関数',formula:'f″(x) = (f′)′(x)',accent:color})
   }
   if(scene===4){badge(s,'例19　べき乗を微分する');morph(s,progress)}
   if(scene===5){

@@ -269,6 +269,7 @@ function fabric(s,state,split=false) {
     }
   }
   graph(s,state,{origin:[0,1.05,0],multi:!split,labels:true})
+  if(state.interactive) overlayDerivatives(s,state,[0,1.05,0])
   if(split){
     const center=frame(model,0,[0,1.05,0]).point(2,model.functions[0](2))
     if(shock>0){
@@ -337,6 +338,11 @@ function gyroscope(s,state) {
     s.dot(ellipse(0),color,4)
   }
   graph(s,state,{origin:target,multi:state.multi})
+  if(state.interactive) overlayDerivatives(s,state,target)
+}
+
+function overlayDerivatives(s,state,origin) {
+  for(const layer of [1,2]) graph(s,state,{layer,origin,axes:false,tangent:false,labels:false})
 }
 
 function layers(s,state) {
@@ -364,7 +370,7 @@ function layers(s,state) {
       s.path([[a+gx,b+low,c],[a+gx,b+high,c]],color+'36',.7)
     }
     s.label([a-2.65,b+1.48,c],['y = f(x)','y = f′(x)','y = f″(x)'][i],color,16)
-    const reveal=state.trace?i===0?1:clamp((p-(i===1?.12:.38))*2.65):1
+    const reveal=state.trace?i===0?1:clamp((p-(i===1?.09:.24))*3.6):1
     const point=graph(s,state,{origin:positions[i],layer:i,reveal,axes:true,labels:!compare})
     if(point)positionsOfPoints.push(point)
   }
