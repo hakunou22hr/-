@@ -10,4 +10,4 @@
 
 ## 固定フレーム書き出し
 
-このフォルダを HTTP で配信し、Chromium で `render.html` を開く。`window.frame(edition,t,width,height)` が1フレームを描画する。時間刻みは30 fpsで、`lesson` は 1920×1080・2700フレーム、`reel` は 1080×1920・900フレーム。フレーム画像を時間順に FFmpeg へ入力して、libx264・yuv420p・faststart でエンコードする。字幕の書き出しに Noto CJK JP を使用した。
+Chromium、Playwright、FFmpeg、Noto CJK JP がある環境で `npm run dev` を起動し、このフォルダで `node export.mjs lesson` と `node export.mjs reel` を実行する。既存の Playwright や Chromium を使う場合は、環境変数 `PLAYWRIGHT_MODULE_PATH` と `CHROMIUM_EXECUTABLE` で指定できる。`window.frame(edition,t,width,height)` が1フレームを描画する。時間刻みは30 fpsで、`lesson` は 1920×1080・2700フレーム、`reel` は 1080×1920・900フレーム。フレーム画像を時間順に FFmpeg へ入力して、libx264・yuv420p・faststart でエンコードする。字幕の書き出しに Noto CJK JP を使用した。

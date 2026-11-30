@@ -42,6 +42,9 @@ jobs:
       - name: Verify trig equation mathematics
         run: npx vitest run materials/trig-equation-cinema/tests/math.test.ts materials/sine-equation-cinema/tests/math.test.ts materials/unit-circle-signs/tests/math.test.ts
 
+      - name: Verify second derivative mathematics
+        run: node materials/second-derivative-inflection-point/math.check.mjs
+
       - name: Build
         run: npm run build
 
@@ -146,6 +149,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-second-derivative-inflection-point:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: materials/second-derivative-inflection-point
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Verify the public lesson and both MP4 downloads
+        run: node materials/second-derivative-inflection-point/live.check.mjs
+        env:
+          LESSON_ORIGIN: https://hakunou22hr.github.io/-
 
   verify-integral-playback:
     needs: deploy

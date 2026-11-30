@@ -28,7 +28,7 @@ app.innerHTML = `
   <section class="hero" id="lesson" aria-labelledby="title">
     <div class="hero-copy">
       <p class="overline">数学Ⅲ <span></span> 微分法の応用</p>
-      <h1 id="title">第二次導関数<span>と</span><br>変曲点</h1>
+      <h1 id="title">第二次導関数<br><span>と</span>変曲点</h1>
       <p class="intro">接線を動かし、傾きの変化から<br class="desktop">曲線の凹凸が切り替わる瞬間を見つけよう。</p>
       <a class="button primary" href="#lab">インタラクティブ教材を開く <span aria-hidden="true">↓</span></a>
     </div>
@@ -279,6 +279,7 @@ function createLab(mount, model, main=false) {
   views.forEach(button=>{button.onclick=()=>view(button.dataset.view==='3d')})
   const stepButtons=[...mount.querySelectorAll('[data-step]')]
   function chooseStep(index) {
+    if(main && ((step===2)!==(index===2))) selection.forEach((input,i)=>{input.checked=index===2||i===0})
     step=index
     stepButtons.forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.step)===index)))
     requestPaint()
