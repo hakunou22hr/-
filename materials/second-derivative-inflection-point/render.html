@@ -1,0 +1,11 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>Render</title>
+<style>body { margin: 0; background: #0a1019; } canvas { display:block; }</style>
+<canvas></canvas><script type="module">
+import { filmRenderer } from './cinema.mjs'
+const canvas=document.querySelector('canvas')
+const render=filmRenderer(canvas)
+window.frame=(edition,t,w,h)=>{
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  render(edition,t)
+}
+</script></html>
