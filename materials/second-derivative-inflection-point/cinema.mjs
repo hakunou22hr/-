@@ -1,11 +1,12 @@
 import { clamp, evaluate, format, mix, models, palette, smooth, tone } from './math.mjs'
 import { Stage } from './worlds.mjs'
 import { classroomTake, paintClassroom } from './classroom.mjs'
+import { drawExplanation, hasExplanation } from './explanation.mjs'
 
 const wide = [
-  [0,5,'classroom'],[5,12,'fabric'],[12,23,'gyroscope'],[23,33,'gyroscope'],
-  [33,43,'gyroscope'],[43,53,'layers'],[53,63,'inflection'],[63,73,'inflection'],
-  [73,80,'layers'],[80,87,'bridge'],[87,90,'classroom'],
+  [0,5,'classroom'],[5,12,'fabric'],[12,23,'gyroscope'],[23,33,'slopes'],
+  [33,43,'terms'],[43,53,'layers'],[53,63,'signChart'],[63,73,'inflection'],
+  [73,80,'coordinates'],[80,87,'bridge'],[87,90,'classroom'],
 ]
 const tall = [
   [0,3,'classroom'],[3,9,'gyroscope'],[9,15,'layers'],
@@ -13,7 +14,6 @@ const tall = [
 ]
 export const duration = { lesson:90, reel:30 }
 const model = models.example
-const dark='#0b1320'
 
 function crossing(t,crossTime) {
   const offset=t-crossTime
@@ -27,7 +27,7 @@ export function filmState(edition,time) {
   const scene=index===-1?segments.length-1:index
   const [start,end,world]=segments[scene]
   const p=clamp((time-start)/(end-start))
-  let x=2,shock=0,stageCount=3,trace=false,multi=false
+  let x=2,shock=0,trace=false
   const isPeak=vertical?scene===3:scene===7
   if(isPeak){
     const hit=vertical?19.1:68
@@ -39,18 +39,16 @@ export function filmState(edition,time) {
   }else if(world==='fabric'){
     x=mix(1.04,2.96,smooth(p))
   }else if(world==='gyroscope'){
-    x=mix(scene===3?1:0.5,scene===3?3:3.52,smooth(p))
-    multi=scene===3
+    x=mix(.5,3.52,smooth(p))
   }else if(world==='layers'){
-    x=scene===8?2:mix(.75,3.25,p)
-    trace=scene!==8
-    stageCount=3
+    x=mix(.75,3.25,p)
+    trace=true
   }else if(world==='bridge'){
     x=mix(1,3,p)
-  }else if(world==='inflection'){
-    x=p<.7?2:mix(2,1.04,smooth((p-.7)/.3))
+  }else if(world==='slopes'){
+    x=mix(1,3,smooth(p))
   }
-  return { edition,time,scene,start,end,p,progress:p,world,x,shock,trace,multi,stageCount,model,
+  return { edition,time,scene,start,end,p,progress:p,world,x,shock,trace,model,
     visibility:world==='layers'?[true,true,true]:[true,false,false] }
 }
 
@@ -110,68 +108,6 @@ function readings(s,state) {
   }
 }
 
-const morphs = [
-  {before:['x','³',' − 6x','²',' + 9x',' + 1'],after:['3','x²',' − 12','x',' + 9',' + 0'], lead:'f(x) =',next:'f′(x) =',caption:'指数を係数へ移し、指数を1つ下げる。定数の微分は0。'},
-  {before:['3x','²',' − 12x',' + 9'],after:['6','x',' − 12',' + 0'],lead:'f′(x) =',next:'f″(x) =',caption:'放物線を微分すると、傾きは直線で表せる。'},
-]
-
-function morph(s,progress) {
-  const {ctx:c,w,h}=s, u=Math.min(w,h)/1080
-  const second=progress>=.55
-  const {before,after,lead,next,caption}=morphs[Number(second)]
-  const q=second?(progress-.55)/.45:progress/.55
-  const x=w*.216,y=h*.625,width=w*.575
-  rounded(c,x,y,width,h*.251,11*u);c.fillStyle='#080f1aeb';c.fill()
-  c.strokeStyle='#b0c6df55';c.lineWidth=u;c.stroke()
-  const active=smooth((q-.24)/.39)
-  text(c,lead,x+38*u,y+64*u,41*u,{serif:true})
-  text(c,next,x+38*u,y+143*u,41*u,{serif:true,color:palette.purple})
-  let a=x+218*u,b=a
-  for(let i=0;i<before.length;i++){
-    const literal=before[i],result=after[i]
-    text(c,literal,a,y+64*u,45*u,{serif:true,color:i===1||literal==='²'?palette.gold:'#f1e9d8'})
-    const oldWidth=c.measureText(literal).width
-    c.globalAlpha=active>.94?0:.75-active*.45
-    text(c,literal,mix(a,b,active),mix(y+64*u,y+143*u,active),45*u,{serif:true,color:palette.gold})
-    c.globalAlpha=clamp((active-.26)*1.5)
-    text(c,result,b,y+143*u,45*u,{serif:true})
-    const nextWidth=c.measureText(result).width
-    c.globalAlpha=1;a+=oldWidth;b+=nextWidth
-  }
-  text(c,caption,x+38*u,y+209*u,26*u,{weight:500,color:'#c3d5eb'})
-}
-
-function summary(s,p) {
-  const {ctx:c,w,h}=s, u=Math.min(w,h)/1080
-  const x=w*.618,y=h*.22,width=w*.323
-  rounded(c,x,y,width,h*.485,12*u);c.fillStyle='#0a1321f4';c.fill()
-  c.strokeStyle='#c6d7e064';c.lineWidth=u;c.stroke()
-  text(c,'凹凸表',x+32*u,y+50*u,26*u,{color:palette.gold})
-  const rows=[['x','…','2','…'],['f″(x)','−','0','＋'],['f(x)','上に凸','3','下に凸']]
-  rows.forEach((row,i)=>{
-    const yy=y+(104+i*67)*u
-    if(p<i*.14)return
-    for(let j=0;j<4;j++){
-      const xx=x+width*(.16+j*.223)
-      const color=j===2?palette.gold:j===1&&i>0?palette.blue:j===3&&i>0?palette.orange:'#e3edf6'
-      text(c,row[j],xx,yy,27*u,{color,align:'center'})
-    }
-    c.beginPath();c.moveTo(x+21*u,yy+17*u);c.lineTo(x+width-21*u,yy+17*u);c.stroke()
-  })
-  text(c,'f(2) = 8 − 24 + 18 + 1 = 3',x+31*u,y+324*u,32*u,{serif:true})
-  text(c,'原関数 (2, 3)   ／   第二次導関数 (2, 0)',x+31*u,y+385*u,21*u,{color:'#ccd6e6'})
-  text(c,'変曲点 (2, 3)',x+31*u,y+462*u,29*u,{color:palette.gold})
-}
-
-function splitRegions(s) {
-  const {ctx:c,w,h}=s,u=Math.min(w,h)/1080
-  const labels=['x < 2     f″(x) < 0','x > 2     f″(x) > 0']
-  labels.forEach((label,i)=>{
-    const xx=w*(i?.71:.29),yy=h*.267
-    text(c,label,xx,yy,30*u,{color:i?palette.orange:palette.blue,align:'center',serif:true})
-  })
-}
-
 function closing(s,state) {
   const {ctx:c,w,h}=s,u=Math.min(w,h)/1080
   if(state.progress<.73)return
@@ -217,26 +153,13 @@ function captions(s,state) {
     readings(s,state)
     panel(s,['正の傾きでは増加し、負の傾きでは減少する。'],{title:'第一次導関数',formula:'f′(x) = 接線の傾き',accent:palette.purple})
   }
-  if(scene===3){
-    readings(s,state)
-    panel(s,['接線の傾きの変化率。x が増える向きで観察する。',x<2?'傾きが減少 · 時計回り':x>2?'傾きが増加 · 反時計回り':'この瞬間の角度の変化率は 0。'],{title:'第二次導関数',formula:'f″(x) = (f′)′(x)',accent:color})
-  }
-  if(scene===4){badge(s,'例19　べき乗を微分する');morph(s,progress)}
   if(scene===5){
     badge(s,'例19　同じ x を3層で見る')
     panel(s,['接線の傾き → 放物線 f′','放物線の接線の傾き → 直線 f″'],{formula:'f(x) → f′(x) → f″(x)',accent:palette.purple})
   }
-  if(scene===6){
-    badge(s,'第二次導関数の符号');splitRegions(s)
-    panel(s,[progress<.48?'直線 f″ の零点で、x 軸を2つの区間に分ける。':'符号を原関数に写す。左は上に凸、右は下に凸。'],{formula:progress<.48?'f″(x) = 6(x − 2)':'6(x − 2) = 0  ⇒  x = 2',accent:palette.gold})
-  }
   if(scene===7){
     badge(s,'凹凸が切り替わる瞬間',palette.gold);readings(s,state)
     panel(s,['x = 2 でも接線の傾きは −3。','x      1      1.5      2      2.5      3','f′     0     −2.25    −3    −2.25     0','f″   −6     −3        0        3        6'],{formula:'f″(x)   −   →   0   →   ＋',accent:palette.gold})
-  }
-  if(scene===8){
-    badge(s,'変曲点の座標');summary(s,progress)
-    panel(s,['f″ 上の零点 (2, 0) から、原関数上の (2, 3) を読む。'],{formula:'y − 3 = −3(x − 2)',accent:palette.gold})
   }
   if(scene===9){
     badge(s,'極値と変曲点')
@@ -254,6 +177,10 @@ export function filmRenderer(canvas, loadClassroomFrame) {
   }
   return async (edition,time)=>{
     const state=filmState(edition,time)
+    if(hasExplanation(state.world)){
+      drawExplanation(canvas,state)
+      return state
+    }
     if(state.world!=='classroom'){
       drawMath(stage,state)
       return state

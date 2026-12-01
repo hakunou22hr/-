@@ -39,6 +39,10 @@ assert(Math.abs(models.p3.functions[0](-2) + 2 / Math.E ** 2) < 1e-13)
 assert.equal(filmState('lesson', 8.5).x, 2)
 assert.equal(filmState('lesson', 28).x, 2)
 
+// Each explanation in the classroom edition has its own visual sequence.
+assert.deepEqual([16,28,38,48,58,68,77,84].map(t=>filmState('lesson',t).world),
+  ['gyroscope','slopes','terms','layers','signChart','inflection','coordinates','bridge'])
+
 for (const [edition, instant, end] of [['lesson', 68, 90], ['reel', 19.1, 30]]) {
   const before = filmState(edition, instant - .5)
   const at = filmState(edition, instant)
