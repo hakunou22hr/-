@@ -18,6 +18,12 @@ const timestamps = [
 ]
 const stills = import.meta.glob('./stills/*.jpg', { eager:true, query:'?url', import:'default' })
 const stillPath = seconds => stills[`./stills/${String(seconds).padStart(2,'0')}.jpg`]
+const chapters = [
+  ['rings',12,'回転方向の切り替え','接線の傾きにつれて金属リングが回転する。'],
+  ['terrain',5,'空間の凹凸変形','第二次導関数の符号が、山と谷の形に表れる。'],
+  ['glass',43,'3層のグラフ空間','原関数と2つの導関数を同じ x の光で結ぶ。'],
+  ['turn',63,'変曲点での空間反転','凹凸が切り替わる瞬間に、金色の衝撃波が広がる。'],
+]
 
 app.innerHTML = `
 <header class="site-header">
@@ -46,6 +52,17 @@ app.innerHTML = `
         <select id="movie-speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
       </div>
       <div class="file-controls"><a href="${reelUrl}" download="第二次導関数と変曲点-30秒.mp4">30秒版 MP4をダウンロード <span aria-hidden="true">↓</span></a><span id="film-spec">16:9 · 90秒 · 無音</span></div>
+    </div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="chapters-title">
+    <h2 id="chapters-title">映像の場面を選ぶ</h2>
+    <div class="chapter-grid">
+      ${chapters.map(([key,seconds,title,description])=>`
+        <button class="chapter" data-time="${seconds}" type="button">
+          <span class="chapter-image"><img src="${stills[`./stills/${key}.jpg`]}" alt="" width="720" height="405" loading="lazy"><span aria-hidden="true">▶</span></span>
+          <strong>${title}</strong><span class="chapter-description">${description}</span>
+        </button>`).join('')}
     </div>
   </section>
 
@@ -128,12 +145,23 @@ function selectFilm(reel) {
 function showLink() {
   if(location.hash==='#reel')selectFilm(true)
   else if(location.hash==='#lesson')selectFilm(false)
+  else if(location.hash==='#frames')$('#frames details').open=true
 }
 $('#wide').onclick = () => { history.replaceState(null,'','#lesson'); selectFilm(false) }
 $('#tall').onclick = () => { history.replaceState(null,'','#reel'); selectFilm(true) }
 window.addEventListener('hashchange',showLink)
 showLink()
 moviePlay.onclick = () => movie.paused ? movie.play().catch(()=>{}) : movie.pause()
+for(const button of document.querySelectorAll('.chapter')){
+  button.onclick=()=>{
+    history.replaceState(null,'','#lesson')
+    selectFilm(false)
+    movie.currentTime=Number(button.dataset.time)
+    movie.play().catch(()=>{})
+    movie.focus({preventScroll:true})
+    movie.scrollIntoView({block:'center'})
+  }
+}
 movie.onplay = movie.onpause = movie.onended = movieLabel
 $('#movie-speed').onchange = e => { movie.defaultPlaybackRate = movie.playbackRate = Number(e.currentTarget.value) }
 
