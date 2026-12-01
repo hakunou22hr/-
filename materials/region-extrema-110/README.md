@@ -1,0 +1,11 @@
+# 領域と最大・最小｜最初に触れる円
+
+例題110の90秒映像、半平面の切り替え、円の半径の操作と解説。図と動画は同じ数学モデルを使う。
+
+三角形の頂点は A(2,1)、B(0,2)、C(3/2,3)。最小値 16/5 は辺 AB 上の H(4/5,8/5)、最大値 45/4 は C。確認コマンドは `node materials/region-extrema-110/math.check.mjs`。
+
+## 構成と再生成
+
+0–10秒は問い、10–26秒は半平面、26–35秒は三角形、35–45秒は円への読み替え、45–62秒は接点、62–75秒は最遠点、75–90秒は接点と最遠点の比較。投影図の奥行きは映画の演出で、操作実験では等倍率の平面図を表示する。
+
+書き出しには Chromium、Playwright、FFmpeg、Python と NumPy、Noto CJK JP を使う。教材フォルダを HTTP で配信し、`node export.mjs http://127.0.0.1:4211/render.html` を実行すると、90秒・30 fps の H.264/AAC MP4 を生成する。既存の Chromium や Playwright を使う場合は `CHROMIUM_EXECUTABLE`、`PLAYWRIGHT_MODULE_PATH` でパスを指定できる。音源は `soundtrack.py` で生成する。
