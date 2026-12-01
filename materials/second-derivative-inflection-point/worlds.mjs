@@ -98,7 +98,8 @@ export class Stage {
     c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
   }
   faces(faces) {
-    faces.sort((a,b)=>dot(sub(b.center,a.center),this.forward))
+    for(const face of faces)face.depth=dot(face.center,this.forward)
+    faces.sort((a,b)=>b.depth-a.depth)
     for(const face of faces)this.path(face.points,face.stroke,face.width,face.fill)
   }
   box(faces,[x,y,z],[w,h,d],color, edge) {
@@ -117,7 +118,7 @@ export class Stage {
     this.ctx.lineJoin='round';this.ctx.lineCap='round'
     worlds[state.world](this,state)
     if(state.interactive && state.shock>0 && !['flat','inflection'].includes(state.world)) {
-      const p=frame(state.model,0,state.world==='layers'?[0,2.49,-.35]:[0,1.05,0])
+      const p=frame(state.model,0,state.world==='layers'?[0,2.49,-.35]:state.world==='gyroscope'?[0,.57,0]:[0,1.05,0])
         .point(state.impact,state.model.functions[0](state.impact))
       screenPulse(this,p,state.shock)
     }
@@ -182,53 +183,97 @@ function graph(stage,state,options={}) {
 
 function fabric(s,state) {
   const {model,x,time=0,p=.5,orbit=0,tilt=0,zoom=1}=state
-  const curvature=Math.tanh(model.functions[2](x)/2.7)
-  const color=tone(model.functions[2](x),x===2)
-  const positive=curvature>=0
-  nebula(s,time,positive?'#aa461943':'#1154af62')
-  const radius=(s.portrait?11.2:8.8)/zoom
-  const pan=-.62+p*.91+orbit
-  s.aim([Math.sin(pan)*radius,(4.85+tilt*4)/zoom,Math.cos(pan)*radius],[0,.90,0],.91)
-  const height=(a,b)=>{
-    const r=Math.hypot(a*.66,b*.63)
-    const summit=Math.exp(-r*r*.46)*(3.34+.63*Math.sin(a*5+1)*Math.cos(b*3))
-    const bowl=5.4*Math.exp(-r*r*.40)
-    const ridges=.43*Math.exp(-r*.33)*Math.sin((a+b*.66)*3.3)*Math.cos(b*3.1)
-    return -1.35+(positive?-bowl:summit+ridges)*Math.abs(curvature)
-      +.17*Math.sin(r*2.25-time*3.3)*Math.exp(-r*.09)
+  const second=model.functions[2](x), curvature=Math.tanh(second/2.15)
+  const amount=Math.abs(curvature), sink=curvature>=0
+  const primary=sink?[255,117,52]:[64,157,255]
+  const highlight=sink?[255,213,172]:[156,224,255]
+  const cold=[52,144,248]
+  nebula(s,time,sink?'#c441276d':'#154cac88')
+  const pan=mix(-.60,.49,p)+orbit
+  const radius=(s.portrait?9.85:8.85)/zoom
+  s.aim([Math.sin(pan)*radius,(3.9+tilt*4)/zoom,Math.cos(pan)*radius],[0,.38,-.53],.94)
+  const ctx=s.ctx
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  for(let band=0;band<15;band++){
+    const spread=band/14, width=1.1+spread*3.5
+    const points=list(61,i=>{
+      const u=i/60,a=mix(-9,10,u)
+      const droop=Math.exp(-(a*a)*.14)*1.47
+      return [a,1.2+Math.sin(u*5.2+spread*.59)*.74-droop+spread*.71,-3.8-width*.42+Math.cos(u*5+time*.21)*1.6]
+    })
+    ctx.globalAlpha=.11+Math.sin(spread*Math.PI)*.24
+    s.path(points,band<6?'#62b5fc':sink?'#ff8c64':'#98caff',band%5===0?1.86:.72)
   }
-  const n=state.interactive&&s.w<850?25:35, gap=16.8/n
-  const grid=list(n+1,i=>list(n+1,j=>{
-    let a=(i-n/2)*gap,b=(j-n/2)*gap
-    const r=Math.hypot(a,b)
-    const bend=.39*Math.exp(-r*.37)*curvature
-    a+=b*bend;b-=a*bend
-    return [a,height(a,b),b]
+  ctx.restore()
+  const [glowX,glowY]=s.project([-2.3,1.57,-5.32])
+  flare(s,glowX,glowY,.83+amount*.29,sink?'#ff7654':'#63b5fc')
+  const height=(a,b)=>{
+    const r=Math.hypot(a*.88,b)
+    const wave=Math.sin(3.4*r-time*4+Math.atan2(b,a)*2)*.084
+    const well=-4.05*Math.exp(-(r*r)*.37)
+    const rim=.85*Math.exp(-((r-2.24)**2)*1.03)
+    const peak=3.01*Math.exp(-r*r*.38)*(1+.19*Math.cos(a*3.7+b*.75)*Math.cos(b*2.6))
+    return -1.17+amount*(sink?well+rim:peak)+wave
+  }
+
+  const segments=s.w<850&&state.interactive?28:42
+  const gap=19.8/segments
+  const grid=list(segments+1,i=>list(segments+1,j=>{
+    const a=(i-segments/2)*gap,b=(j-segments/2)*gap
+    const r=Math.hypot(a,b),bend=.59*Math.exp(-r*.29)*curvature
+    const u=a*Math.cos(bend)-b*Math.sin(bend)
+    const v=a*Math.sin(bend)+b*Math.cos(bend)
+    return [u,height(u,v),v]
   }))
   const cells=[]
-  const tint=positive?[248,141,69]:[59,182,246]
-  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  const keyLight=unit([-.48,.7,-.41])
+  for(let i=0;i<segments;i++)for(let j=0;j<segments;j++){
     const points=[grid[i][j],grid[i+1][j],grid[i+1][j+1],grid[i][j+1]]
-    const q=points[0]
-    const r=Math.hypot(q[0],q[2])
-    const normal=unit(cross(sub(points[3],q),sub(points[1],q)))
-    const facing=clamp(dot(normal,[-.4,.67,.45]),0,1)
-    const wave=(.5+.5*Math.cos(r*2.16-time*4.1))**10
-    const glow=Math.exp(-r*.14)
-    const material=.025+.18*facing+.35*wave*glow+.11*glow
-    cells.push({points,center:mul(points.reduce(add),.25),
-      fill:blendRGB([3,8,19],tint,material),
-      stroke:blendRGB([37,70,104],tint,.28+.81*wave*glow+.28*glow),width:i%5===0||j%5===0?1.16:.75})
+    const q=mul(points.reduce(add),.25)
+    const r=Math.hypot(q[0]*.88,q[2]),az=Math.atan2(q[2],q[0])
+    const normal=unit(cross(sub(points[3],points[0]),sub(points[1],points[0])))
+    const facing=clamp(dot(normal,keyLight))
+    const rim=Math.exp(-((r-2.17)**2)*3.6)*amount
+    const streak=(.5+.5*Math.cos(az*10+r*4.23-time*.64))**5
+    const wave=(.5+.5*Math.cos(r*3.8-time*5.2))**8
+    const tint=az<.27||!sink?primary:primary.map((v,i)=>mix(v,cold[i],.48))
+    const light=.032+.17*facing+rim*(.39+.23*streak)+wave*.13*Math.exp(-r*.15)
+    const line=.17+rim*.70+wave*.24+facing*.11
+    cells.push({points,center:q,fill:blendRGB([4,10,27],tint,light),
+      stroke:blendRGB(tint,highlight,line),width:i%4===0||j%4===0?1.02:.54})
   }
   s.faces(cells)
-  const crest=[0,height(0,0)+.08,0], [cx,cy]=s.project(crest)
-  if(positive)flare(s,cx,cy,.91+curvature*1.04,'#ffad58')
-  else {
-    const r=3.07+Math.sin(time*2)*.13
-    s.beam(list(82,i=>{const a=i/81*tau;return [Math.cos(a)*r,-1.08,Math.sin(a)*r]}),'#50caff',1.65)
-    flare(s,cx,cy,.56+Math.abs(curvature)*.4,'#66dafb')
+
+  // Curved filaments sit on the deforming surface and climb its illuminated rim.
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  for(let band=0;band<16;band++){
+    const inner=band/15
+    const points=list(94,i=>{
+      const u=i/93,a=mix(-.23,Math.PI*2.05,u)+time*.25+inner*.37
+      const r=mix(.69,5.3,inner)+.45*Math.sin(a+inner*8)
+      const v=Math.sin(a)*r,k=Math.cos(a)*r/.88
+      return [k,height(k,v)+.055+inner*.15,v]
+    })
+    ctx.globalAlpha=(.07+amount*.56)*(band%4===0?1:.68)
+    s.path(points,sink?(band<5?'#539af2':'#ffad71'):'#6bd4ff',band%4===0?1.85:.57)
   }
-  vignette(s,.72)
+  ctx.restore()
+  for(let i=0;i<16;i++){
+    const a=i/16*tau+time*.29,r=2.15+.23*Math.sin(i*4+time)
+    const xx=Math.cos(a)*r/.88,zz=Math.sin(a)*r
+    const [px,py,z]=s.project([xx,height(xx,zz)+.09,zz])
+    if(z>.15)s.haze(px,py,(13+18*random(i+81))*s.s*amount+1,sink?'#ff9761a0':'#55caffaa')
+  }
+  for(const [a,r,power] of [[-1.05,2.17,1.22],[2.63,2.28,.59],[.87,2.15,.68]]){
+    const xx=Math.cos(a+pan*.21)*r/.88,zz=Math.sin(a+pan*.21)*r
+    const [px,py,z]=s.project([xx,height(xx,zz)+.16,zz])
+    if(z>.15)flare(s,px,py,power*amount,sink?'#ff9d60':'#58c6ff')
+  }
+  const [centerX,centerY]=s.project([0,height(0,0)+.13,0])
+  flare(s,centerX,centerY,amount*(sink?.85:1.13),sink?'#4f99ff':'#8beaff')
+  vignette(s,.63)
   graph(s,state,{origin:[0,1.05,0],multi:true,labels:true})
   if(state.interactive)overlayDerivatives(s,state,[0,1.05,0])
 }
@@ -315,91 +360,135 @@ function cylinder(s,faces,center,radius,depth,color) {
   }
 }
 
+function controlDisplay(s,center,time,side) {
+  const [x,y,z]=center, w=2.31,h=1.37
+  const point=(u,v)=>[x+(u-.5)*w,y+(v-.5)*h,z+side*(u-.5)*.31]
+  const panel=[point(0,0),point(1,0),point(1,1),point(0,1)]
+  s.path(panel,'#43bbf1aa',1.85,glassFill(s,panel,'#2b81b6'))
+  s.beam([point(.025,.94),point(.98,.94)],'#3dc2f5',1.3)
+  for(let i=1;i<8;i++){
+    const u=i/8
+    s.path([point(u,.12),point(u,.86)],'#57c6ed31',.7)
+    s.path([point(.05,u),point(.93,u)],'#57c6ed41',.7)
+  }
+  s.path(list(35,i=>{
+    const u=.07+i/42
+    return point(u,.48+Math.sin(i*.44+time)*.13+Math.cos(i*.14-time*.7)*.12)
+  }),'#59cffa',1.3)
+  for(let i=0;i<6;i++)s.path([point(.07+i*.09,.08),point(.11+i*.09,.08)],'#9de6ff',1.85)
+}
+
+function gimbal(s, center, angle, color, time) {
+  const bands=[]
+  const outer=[{r:.43,tilt:.10,spin:1,wide:.10,deep:.21,copper:false},
+    {r:.82,tilt:-.34,spin:1,wide:.076,deep:.14,copper:true},
+    {r:1.22,tilt:.48,spin:1,wide:.104,deep:.16,copper:false},
+    {r:1.64,tilt:-.74,spin:1,wide:.132,deep:.21,copper:true},
+    {r:2.03,tilt:.31,spin:-.64,wide:.119,deep:.17,copper:false},
+    {r:2.33,tilt:.19,spin:.68,wide:.11,deep:.21,copper:true}]
+  for(const [index,part] of outer.entries()){
+    const spin=angle*part.spin
+    const u=[Math.cos(spin),Math.sin(spin),0]
+    const v=[-Math.sin(spin)*Math.cos(part.tilt),Math.cos(spin)*Math.cos(part.tilt),Math.sin(part.tilt)]
+    const axis=unit(cross(u,v))
+    const sample=(a,d,z)=>add(center,add(add(mul(u,Math.cos(a)*(part.r+d)),mul(v,Math.sin(a)*(part.r+d))),mul(axis,z)))
+    const {wide:w,deep:d}=part
+    const alloy=part.copper?[1,.74,.43]:[.68,.83,1]
+    for(let i=0;i<80;i++){
+      const a=i/80*tau,b=(i+1)/80*tau
+      const ray=add(mul(u,Math.cos(a)),mul(v,Math.sin(a)))
+      const cast=(.5+.5*Math.cos(a*2.7+spin*2+.9))**8
+      const arc=(.5+.5*Math.cos(a*5.4+index*.81-time*.15))**14
+      const exposure=.045+.51*cast+.22*arc
+      for(const [j,k,jj,kk,normal] of [[w,-d,w,d,ray],[-w,d,w-.036,d,axis],[w-.036,d,w,d-.049,unit(add(axis,ray))],[-w,-d,w,-d,mul(axis,-1)]]){
+        const points=[sample(a,j,k),sample(b,j,k),sample(b,jj,kk),sample(a,jj,kk)]
+        bands.push({points,center:mul(points.reduce(add),.25),fill:brushedMetal(normal,alloy,exposure)})
+      }
+      if((i+index*3)%20<9){
+        const edge=[sample(a,w-.029,d+.015),sample(b,w-.029,d+.015)]
+        bands.push({points:edge,center:mul(edge.reduce(add),.5),stroke:part.copper?'#ffc079':'#a7ddff',width:1.35+cast*1.6})
+      }
+      if(i%10===index%3 && index>0){
+        const a1=a-.021,a2=a+.027
+        const points=[sample(a1,-w*.76,d+.02),sample(a2,-w*.76,d+.02),sample(a2,w*.76,d+.02),sample(a1,w*.76,d+.02)]
+        bands.push({points,center:mul(points.reduce(add),.25),fill:part.copper?'#f5b86e':'#cae3eb',stroke:'#292c31',width:.74})
+      }
+    }
+    if(index>0&&index<5)for(let i=0;i<8;i++){
+      const a=i/8*tau+(index%2)*.29
+      const length=.17+random(i+index*18)*.12
+      const points=[sample(a-.075,-w,d*.38),sample(a+.075,-w,d*.38),
+        sample(a+.033,-w-length,d*.38),sample(a-.033,-w-length,d*.38)]
+      const m=mul(points.reduce(add),.25)
+      bands.push({points,center:m,fill:brushedMetal(axis,alloy,.19+random(i+983)*.4),stroke:'#a9c8dd',width:.84})
+      const edge=[sample(a-.047,-w-.04,d*.45),sample(a+.047,-w-.04,d*.45)]
+      bands.push({points:edge,center:mul(edge.reduce(add),.5),stroke:i%2?color:'#ffc068',width:2.5})
+    }
+    if(index===0){
+      const points=list(48,i=>sample(i/47*tau,-w*.96,d*.21))
+      bands.push({points,center:mul(points.reduce(add),1/points.length),fill:'#071b29',stroke:'#2e92c5',width:1.6})
+    }
+  }
+  s.faces(bands)
+}
+
 function gyroscope(s,state) {
   const {model,x,time=0,p=.5,orbit=0,zoom=1,tilt=0}=state
-  const m=evaluate(model,x), color=tone(m.second,model.turns.includes(x))
-  s.sky('#02070a','#12252e','#1d546048',.54,.32)
-  const yaw=orbit+.24*Math.cos(p*Math.PI)
-  const target=[0,1.05,0],radius=(s.portrait?9.35:8.1)/zoom
-  s.aim([Math.sin(yaw)*radius,2.42+tilt*4,Math.cos(yaw)*radius],target)
-  const faces=[]
-  s.box(faces,[0,-1.83,-1],[18,.32,21],'#121b21')
-  s.box(faces,[0,1.4,-9.7],[18,7.1,.4],'#0b1b25')
-  for(let i=0;i<6;i++){
-    const z=-8.6+i*2.8
+  const m=evaluate(model,x),color=tone(m.second,model.turns.includes(x))
+  s.sky('#020809','#102c3c','#132c5f9b',.52,.32)
+  const origin=[0,.57,0]
+  const center=frame(model,0,origin).point(x,m.y)
+  const yaw=orbit+mix(-.27,.21,p)
+  const radius=(s.portrait?8.5:7.3)/zoom
+  const track=center[0]*.32
+  s.aim([Math.sin(yaw)*radius+track,2.55+tilt*4,Math.cos(yaw)*radius],[track,1.88,-.25],s.portrait?.83:1.04)
+  const room=[]
+  s.box(room,[0,-1.64,-2],[18,.27,21],'#101f29')
+  s.box(room,[0,1.83,-8.1],[17,7.3,.36],'#101e28')
+  for(let i=0;i<5;i++){
+    const z=-7.6+i*2.53
     for(const side of [-1,1]){
-      s.box(faces,[side*5.15,1.4,z],[.38,6.6,.52],'#26343d','#121c23')
-      s.box(faces,[side*5.31,-1,z],[.84,1,.8],'#35404a')
-      s.box(faces,[side*4.88,2.9,z],[.06,1.33,.24],'#786030')
+      s.box(room,[side*5.25,1.8,z],[.44,6.8,.56],'#243b49','#0f1e2d')
+      s.box(room,[side*5.1,-.76,z],[.80,1.23,.87],'#1d3243')
     }
-    s.box(faces,[0,4.25,z],[10.6,.26,.56],'#18212b')
-    s.box(faces,[0,4.08,z],[i===2?4.7:2.2,.09,.12],'#d9dcd0')
+    s.box(room,[0,4.71,z],[11.6,.36,.70],'#1d2935')
   }
-  s.faces(faces)
-  for(let i=-7;i<=7;i++){
-    s.path([[i*.68,-1.65,-9],[i*.68,-1.65,9]],'#91bcc31c',.85)
-    s.path([[-6,-1.65,i*.85],[6,-1.65,i*.85]],'#91bcc322',.85)
+  s.faces(room)
+  for(let i=-8;i<=8;i++){
+    s.path([[i*.67,-1.5,-8],[i*.67,-1.5,7]],'#76c7ed30',.7)
+    s.path([[-6,-1.5,i*.81],[6,-1.5,i*.81]],'#76c7ed26',.75)
   }
   for(const side of [-1,1]){
-    s.path([[side*4.62,-1.61,-7.7],[side*5.11,-1.61,5],[side*4.33,-1.61,5]],null,1,'#ffc55528')
-    s.beam([[side*4.8,-1.57,-7],[side*4.8,-1.57,5]],'#e6aa47',1.5)
-    s.beam([[side*5.04,-.4,-3.1],[side*5.04,.33,-3.1],[side*5.04,3.03,-3.1],[side*4.6,3.7,-3.1]],'#ffc150',2.3)
-    s.path([[side*4.8,4.07,-2.8],[side*1.1,-1.61,1.6],[side*4.7,-1.61,3.2]],null,1,'#f9d77811')
+    controlDisplay(s,[side*4.28,1.69,-2.96],time,side)
+    controlDisplay(s,[side*3.95,2.42,-6.45],time*.74,-side)
+    s.path([[side*4.1,4.47,-4.6],[side*5.30,-1.51,.4],[side*2.74,-1.51,2.1]],null,1,'#80dbff14')
+    s.beam([[side*4.9,4.50,-6.6],[side*4.9,4.50,1.7]],'#a0edff',2.7)
+    s.beam([[side*4.83,-1.47,-7.2],[side*4.83,-1.47,3.7]],'#168ce4',1.7)
+    const [sx,sy]=s.project([side*4.15,2.87,-2.69])
+    flare(s,sx,sy,.64,'#56d6ff')
   }
-  const center=frame(model,0,target).point(x,m.y)
-  const foot=[center[0]*.72,-1.43,-.37]
-  const support=[]
-  cylinder(s,support,foot,1.92,.33,'#26313b')
-  cylinder(s,support,add(foot,[0,.20,0]),1.65,.17,'#303f48')
-  s.box(support,[foot[0],-1.0,-.73],[.70,.68,.66],'#354550')
-  s.faces(support)
-  for(const h of [-.13,.11]){
-    s.beam(list(72,i=>add(foot,[Math.cos(i/71*tau)*1.87,h,Math.sin(i/71*tau)*1.87])),'#eab65a',2.35)
-  }
-  const bands=[], highlights=[]
-  for(let ring=0;ring<4;ring++){
-    const spin=m.angle*(ring===3?-.61:1)
-    const twist=[.22,1.12,-.91,.62][ring]
-    const r=[1.11,1.42,1.73,2.04][ring]
-    const u=[Math.cos(spin),Math.sin(spin),0]
-    const v=[-Math.sin(spin)*Math.cos(twist),Math.cos(spin)*Math.cos(twist),Math.sin(twist)]
-    const axis=unit(cross(u,v))
-    const sample=(a,d,z)=>add(center,add(add(mul(u,Math.cos(a)*(r+d)),mul(v,Math.sin(a)*(r+d))),mul(axis,z)))
-    const width=ring===0?.072:.09
-    const finish=ring%2?[.95,.77,.44]:[.73,.82,.88]
-    for(let i=0;i<76;i++){
-      const a=i/76*tau,b=(i+1)/76*tau
-      const n=unit(add(mul(u,Math.cos(a)),mul(v,Math.sin(a))))
-      for(const [d,z,dd,zz,normal] of [[width,-.091,width,.091,n],[-width,.091,width,.091,axis],[-width,-.091,width,-.091,mul(axis,-1)]]){
-        const points=[sample(a,d,z),sample(b,d,z),sample(b,dd,zz),sample(a,dd,zz)]
-        const seam=i%12===0
-        bands.push({points,center:mul(points.reduce(add),.25),fill:brushedMetal(normal,finish,seam?.09:.014)})
-      }
-      if(i%19===0||((i+ring*5)%38)<11){
-        const points=[sample(a,width+.007,.071),sample(b,width+.007,.071)]
-        highlights.push({points,center:mul(points.reduce(add),.5),stroke:i%19===0?color:'#fff0b4',width:i%19===0?3.1:1.4})
-      }
-    }
-  }
-  const ground=add(foot,[0,-.215,.05])
-  for(let i=0;i<6;i++){
-    const r=2.07+i*.19
-    s.path(list(68,j=>add(ground,[Math.cos(j/67*tau)*r,0,Math.sin(j/67*tau)*r])),
-      i%2===0?'#ffc6584a':'#ffb84a30',2.7-i*.27)
-  }
-  const [rx,ry]=s.project(ground)
+  const deck=[center[0]*.70,-1.29,-.83]
+  const fixtures=[]
+  cylinder(s,fixtures,deck,2.15,.34,'#253344')
+  cylinder(s,fixtures,add(deck,[0,.21,0]),1.84,.13,'#456473')
+  s.box(fixtures,[deck[0]-.90,-.78,-.81],[.45,.69,.69],'#455564','#121f2a')
+  s.box(fixtures,[deck[0]+.90,-.78,-.81],[.45,.69,.69],'#455564','#121f2a')
+  s.faces(fixtures)
+  s.beam(list(84,i=>add(deck,[Math.cos(i/83*tau)*2.13,-.059,Math.sin(i/83*tau)*2.13])),'#f5a857',2)
+  const [floorX,floorY]=s.project(add(deck,[0,-.12,.6]))
   s.ctx.save()
-  s.ctx.translate(rx,ry)
-  s.ctx.scale(1,.22)
-  s.haze(0,0,172*s.s,'#ffc04354')
-  s.haze(0,0,76*s.s,m.second<0?'#5cbcf65a':'#ffc45c66')
+  s.ctx.translate(floorX,floorY);s.ctx.scale(1,.25)
+  s.haze(0,0,196*s.s,'#ff782477')
+  s.haze(0,0,95*s.s,m.second<0?'#55bdff79':'#ffa3559a')
   s.ctx.restore()
-  s.faces([...bands,...highlights])
-  const [sx,sy]=s.project([foot[0],-1.45,.81])
-  flare(s,sx,sy,.49,'#ffb853')
-  vignette(s,.7)
-  graph(s,state,{origin:target,multi:state.multi})
-  if(state.interactive)overlayDerivatives(s,state,target)
+  gimbal(s,center,m.angle,color,time)
+  for(const [a,power] of [[-.65,.58],[2.19,.77],[.28,.46]]){
+    const [fx,fy]=s.project(add(center,[Math.cos(a+m.angle)*2.33,Math.sin(a+m.angle)*2.28,.42]))
+    flare(s,fx,fy,power,'#ffb364')
+  }
+  vignette(s,.55)
+  graph(s,state,{origin,multi:state.multi})
+  if(state.interactive)overlayDerivatives(s,state,origin)
 }
 
 function overlayDerivatives(s,state,origin) {
