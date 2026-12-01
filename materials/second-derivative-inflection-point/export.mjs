@@ -41,11 +41,11 @@ try {
   const batchSize = 10
   for (let start = 0; start < total; start += batchSize) {
     const end = Math.min(total, start + batchSize)
-    const images = await Promise.race([failed, page.evaluate(({ edition, start, end, fps, width, height }) => {
+    const images = await Promise.race([failed, page.evaluate(async ({ edition, start, end, fps, width, height }) => {
       const canvas = document.querySelector('canvas')
       const images = []
       for (let index = start; index < end; index++) {
-        window.frame(edition, index / fps, width, height)
+        await window.frame(edition, index / fps, width, height)
         images.push(canvas.toDataURL('image/jpeg', .94).split(',')[1])
       }
       return images

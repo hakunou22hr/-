@@ -2,10 +2,12 @@
 <style>body { margin: 0; background: #0a1019; } canvas { display:block; }</style>
 <canvas></canvas><script type="module">
 import { filmRenderer } from './cinema.mjs'
+import { classroomFrames } from './classroom.mjs'
 const canvas=document.querySelector('canvas')
-const render=filmRenderer(canvas)
+const source=new URL('../../media/mean-value-theorem-revised/classroom-v10/',location.href)
+const render=filmRenderer(canvas,classroomFrames(source))
 window.frame=(edition,t,w,h)=>{
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  render(edition,t)
+  return render(edition,t)
 }
 </script></html>
