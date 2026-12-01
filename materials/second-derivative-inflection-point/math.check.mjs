@@ -1,3 +1,4 @@
+import { classroomTake } from './classroom.mjs'
 import assert from 'node:assert/strict'
 import { crossed, evaluate, models } from './math.mjs'
 import { filmState } from './cinema.mjs'
@@ -46,6 +47,18 @@ for (const [edition, instant, end] of [['lesson', 68, 90], ['reel', 19.1, 30]]) 
   assert(at.shock > 0)
   assert(evaluate(before.model, before.x).angularRate < 0)
   assert(evaluate(after.model, after.x).angularRate > 0)
-  assert.equal(filmState(edition, end - 3).world, 'classroom')
+  const opening=filmState(edition,0)
+  const start=classroomTake(opening)
+  const middle=classroomTake(filmState(edition,opening.end/2))
+  const transition=classroomTake(filmState(edition,opening.end-.037))
+  const returnState=filmState(edition,end-3)
+  const returning=classroomTake(returnState)
+  assert.equal(returnState.world,'classroom')
+  assert(start.index < middle.index && middle.index < transition.index)
+  assert.equal(start.chalk,0)
+  assert(transition.bridge>.9)
+  assert.equal(start.index,returning.index)
+  assert.equal(returning.chalk,0)
+  assert(classroomTake(filmState(edition,end-.05)).index>returning.index)
 }
 console.log('Mathematics and timelines verified.')

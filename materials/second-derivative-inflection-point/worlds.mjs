@@ -180,77 +180,6 @@ function graph(stage,state,options={}) {
   return point(x,y)
 }
 
-function classroom(s,{p=0,time=0}) {
-  const z=mix(10.3,-6.68,p)
-  s.aim([mix(.9,0,p),mix(2.5,2.43,p),z],[mix(-.6,0,p),2.43,-7.1],1.04)
-  s.sky('#32241c','#85604a','#e1b99733')
-  const objects=[]
-  s.box(objects,[0,-.14,1],[12,.25,18],'#715342')
-  s.box(objects,[0,5,1],[12,.14,18],'#97816b')
-  s.box(objects,[0,2.5,-7],[12,5,.24],'#b5a68b')
-  s.box(objects,[5.9,2.5,1],[.2,5,18],'#7f6e62')
-  s.box(objects,[-5.95,.65,1],[.15,1.3,18],'#876b53')
-  for(let i=0;i<5;i++){
-    const zz=-5.65+i*3.35
-    s.box(objects,[-5.98,2.9,zz],[.1,2.95,3.28],'#fcdfaa')
-    s.box(objects,[-5.89,2.89,zz],[.12,.09,3.3],'#8c7b66')
-    s.box(objects,[-5.89,2.9,zz],[.12,3.1,.07],'#695e58')
-    s.box(objects,[-5.87,1.44,zz],[.23,.12,3.27],'#8a735c')
-  }
-  s.box(objects,[0,2.5,-6.79],[7.15,3.3,.18],'#71513e')
-  s.box(objects,[0,2.53,-6.68],[6.94,3.07,.055],'#213e36')
-  s.box(objects,[0,.98,-6.55],[7.07,.09,.28],'#a29172')
-  for(let row=0;row<5;row++)for(let column=0;column<4;column++){
-    const x=(column-1.5)*1.55+(column<2?-.32:.32),zz=-3.65+row*2.55
-    s.box(objects,[x,.93,zz],[1.14,.12,.66],'#c38e61','#533421')
-    for(const dx of [-.48,.48])for(const dz of [-.22,.22]){
-      s.box(objects,[x+dx,.46,zz+dz],[.045,.89,.045],'#49464a')
-    }
-    s.box(objects,[x,.52,zz+.81],[.64,.09,.62],'#9b6344')
-    s.box(objects,[x,.83,zz+1.07],[.64,.39,.09],'#a77551')
-    for(const dx of [-.24,.24])s.box(objects,[x+dx,.34,zz+.86],[.05,.68,.30],'#48454b')
-  }
-  s.faces(objects.splice(0, 30))
-  for(let i=-42;i<=42;i++){
-    const x=i*.139
-    s.path([[x,.004,-6.93],[x,.004,10]],i%4===0?'#281d205e':'#40312c39',.62)
-    for(let j=0;j<5;j++){
-      const z=j*3.45-7+(i%4)*.78
-      s.path([[x,.007,z],[x+.138,.007,z]],'#33282561',.53)
-    }
-  }
-  for(let i=0;i<5;i++){
-    const gz=-5.6+i*3.35
-    s.path([[-5.8,4.35,gz-.9],[-5.8,1.52,gz+.94],[1.6,.024,gz+3.2],[2.4,.024,gz+1.58]],null,1,'#fff0c615')
-  }
-  for(let i=0;i<5;i++){
-    const zz=-5.6+i*3.35
-    s.path([[-5.8,.025,zz-1],[-5.8,.025,zz+1],[2.5,.025,zz+3],[2.5,.025,zz+1.9]],null,1,'#ffd69a1c')
-  }
-  s.faces(objects)
-  const points=list(70,i=>{
-    const xx=mix(-1.7,1.7,i/69)
-    return [xx,2.49+.31*(xx**3-1.75*xx),-6.636+Math.max(0,p-.74)*(i/69)*3.8]
-  })
-  s.ctx.globalAlpha=mix(.36,1,p)
-  s.beam(points,shade('#cfdbce','#a1f9df',p),1.9+2*p)
-  s.path([[-2.22,2.5,-6.63],[2.22,2.5,-6.63+p*.17]],'#c1d4c7',1)
-  s.path([[0,1.32,-6.63],[0,3.63,-6.63+p*.4]],'#c1d4c7',1)
-  s.ctx.globalAlpha=1
-  vignette(s,.55)
-  if(p>.75){
-    const [fx,fy]=s.project([0,2.48,-6.63])
-    flare(s,fx,fy,(p-.75)*4.6,'#77e3d8')
-  }
-  if(p<.81){
-    for(let i=0;i<34;i++){
-      const x=-5.3+8*random(i), y=.6+3.5*random(i+200), zz=-5+10*random(i+600)
-      const screen=s.project([x+.16*Math.sin(time+i),y+.1*Math.cos(.7*time+i),zz])
-      if(screen[2]>.5)s.haze(screen[0],screen[1],2.8*s.s,'#ffdfa961')
-    }
-  }
-}
-
 function fabric(s,state) {
   const {model,x,time=0,p=.5,orbit=0,tilt=0,zoom=1}=state
   const curvature=Math.tanh(model.functions[2](x)/2.7)
@@ -640,4 +569,4 @@ function screenPulse(s,point,age) {
   c.globalAlpha=1
 }
 
-const worlds={classroom,fabric,gyroscope,layers,inflection,bridge,flat}
+const worlds={fabric,gyroscope,layers,inflection,bridge,flat}

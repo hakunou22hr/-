@@ -1,5 +1,6 @@
 import { clamp, evaluate, format, mix, models, palette, smooth, tone } from './math.mjs'
 import { Stage } from './worlds.mjs'
+import { classroomTake, paintClassroom } from './classroom.mjs'
 
 const wide = [
   [0,5,'classroom'],[5,12,'fabric'],[12,23,'gyroscope'],[23,33,'gyroscope'],
@@ -26,11 +27,9 @@ export function filmState(edition,time) {
   const scene=index===-1?segments.length-1:index
   const [start,end,world]=segments[scene]
   const p=clamp((time-start)/(end-start))
-  let x=2,pCamera=p,shock=0,stageCount=3,trace=false,multi=false
+  let x=2,shock=0,stageCount=3,trace=false,multi=false
   const isPeak=vertical?scene===3:scene===7
-  if(world==='classroom'){
-    pCamera=scene===0?smooth(p):0
-  }else if(isPeak){
+  if(isPeak){
     const hit=vertical?19.1:68
     const pause=.36
     const delta=time-hit
@@ -51,7 +50,7 @@ export function filmState(edition,time) {
   }else if(world==='inflection'){
     x=p<.7?2:mix(2,1.04,smooth((p-.7)/.3))
   }
-  return { edition,time,scene,start,end,p:pCamera,progress:p,world,x,shock,trace,multi,stageCount,model,
+  return { edition,time,scene,start,end,p,progress:p,world,x,shock,trace,multi,stageCount,model,
     visibility:world==='layers'?[true,true,true]:[true,false,false] }
 }
 
@@ -246,12 +245,33 @@ function captions(s,state) {
   }
 }
 
-export function filmRenderer(canvas) {
+export function filmRenderer(canvas, loadClassroomFrame) {
   const stage=new Stage(canvas)
-  return (edition,time)=>{
+  let transition
+  const drawMath=(target,state)=>{
+    target.paint(state)
+    captions(target,state)
+  }
+  return async (edition,time)=>{
     const state=filmState(edition,time)
-    stage.paint(state)
-    captions(stage,state)
+    if(state.world!=='classroom'){
+      drawMath(stage,state)
+      return state
+    }
+    const take=classroomTake(state)
+    paintClassroom(canvas,await loadClassroomFrame(take.index),take)
+    if(take.bridge>0){
+      transition??=new Stage(document.createElement('canvas'))
+      if(transition.canvas.width!==canvas.width||transition.canvas.height!==canvas.height){
+        transition.canvas.width=canvas.width
+        transition.canvas.height=canvas.height
+      }
+      drawMath(transition,filmState(edition,state.end))
+      stage.ctx.save()
+      stage.ctx.globalAlpha=take.bridge
+      stage.ctx.drawImage(transition.canvas,0,0)
+      stage.ctx.restore()
+    }
     return state
   }
 }
