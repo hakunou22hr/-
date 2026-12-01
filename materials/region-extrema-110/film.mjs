@@ -1,4 +1,4 @@
-import { bounds, clip, conditions, H, maxR, minR, vertices, mix, smooth, clamp } from './math.mjs'
+import { bounds, clip, conditions, H, maxR, minR, vertices, mix, smooth } from './math.mjs'
 
 const gold='#ffdc8a', cyan='#65ecde', ink='#eef6f7', muted='#a4b5c4'
 const tau=2*Math.PI
@@ -6,7 +6,6 @@ const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 const rand=i=>{const x=Math.sin(i*417.231+12.4)*43758.5453;return x-Math.floor(x)}
 const labels=['A (2, 1)','B (0, 2)','C (3/2, 3)']
 const base=[0,0]
-const lerp=(a,b,p)=>a.map((n,i)=>mix(n,b[i],p))
 
 function line(c,points,color,width=1,fill=null) {
   c.beginPath()
@@ -118,8 +117,6 @@ const scenes=[
   {title:'式を円に読み替える',lead:'原点 O から P までの距離の2乗。',formula:['x² + y² = k','r = √k'],foot:'半径 r を広げると、k = r² も大きくなる。'},
   {title:'最初の接点をつかむ',lead:'辺 AB に最初に触れる。',formula:['x + 2y = 4','OH = 4/√5'],foot:'原点から引いた垂線の足 H は辺 AB の上にある。'},
   {title:'いちばん遠い頂点へ',lead:'頂点までの距離の2乗を比べる。',formula:['OA² = 5　　OB² = 4','OC² = 45/4'],foot:'円を広げると、最後に頂点 C に届く。'},
-  {title:'最大値は 45/4',lead:'最遠点は C (3/2, 3)。',formula:['(3/2)² + 3²',' = 45/4'],foot:'3つの頂点を含む円盤には、三角形全体も入る。'},
-  {title:'最小値は 16/5',lead:'最初の接点 H (4/5, 8/5)。',formula:['(4/√5)² = 16/5','16/5 ≦ k ≦ 45/4'],foot:'円が領域 D と共有点をもつ範囲が、k の範囲。'},
 ]
 
 function setScene(c,t,stage) {
@@ -149,11 +146,38 @@ function setScene(c,t,stage) {
   c.fillStyle=gradient;c.fillRect(0,0,594,720)
 }
 
+function outcome(c,t,state) {
+  words(c,'数学Ⅱ / 領域と最大・最小',54,48,15,cyan,{bold:true})
+  words(c,'辺に触れる。頂点に届く。',54,110,38,ink,{bold:true})
+  const active=state.stage===6?'max':'min'
+  for(const [i,kind] of ['min','max'].entries()){
+    const x=54+i*594, color=kind==='min'?cyan:gold
+    const panel=[[x,151],[x+572,151],[x+572,609],[x,609]]
+    line(c,panel,kind===active?color+'af':'#7999b950',1.4,'#0b1826ee')
+    beam(c,[[x+1,152],[x+571,152]],color,1.1)
+    words(c,kind==='min'?'最初の接点 H':'最後に届く頂点 C',x+24,194,27,color,{bold:true})
+    const project=([a,b])=>[x+113+(a+.75)*70,525-(b+.65)*66]
+    c.save()
+    const opacity=kind===active?.92:.63
+    c.globalAlpha=opacity
+    drawDiagram(c,{project,radius:kind==='min'?minR:maxR,focus:kind,annotation:true})
+    c.restore()
+    words(c,kind==='min'?'最小値　16/5':'最大値　45/4',x+24,571,32,color,{math:true})
+    words(c,kind==='min'?'半径は辺 AB に垂直。':'頂点を含む円盤は三角形を含む。',x+24,596,16,muted)
+  }
+  const after=smooth((t-84)/1.2)
+  c.fillStyle='#080e19eb';c.fillRect(0,645,1280,75)
+  words(c,after>.6?'16/5 ≦ k ≦ 45/4':'頂点の距離を比べると、最も遠いのは C。',640,690,after>.6?31:20,ink,{align:'center',math:after>.6})
+  line(c,[[0,717],[1280*t/90,717]],'#d0a45e',3)
+}
+
 export function renderFilm(canvas,t) {
-  const c=canvas.getContext('2d'),state=stateAt(t),scene=scenes[state.stage]
+  const c=canvas.getContext('2d'),state=stateAt(t)
   c.save();c.scale(canvas.width/1280,canvas.height/720)
   setScene(c,t,state.stage)
   c.lineJoin='round';c.lineCap='round'
+  if(state.stage>=6){outcome(c,t,state);c.restore();return}
+  const scene=scenes[state.stage]
   const swing=state.stage<3?mix(.9,.09,smooth((t-10)/24)):.085+.027*Math.sin(t*.22)
   function project([x,y],z=0) {
     x-=1.60;y-=1.58
