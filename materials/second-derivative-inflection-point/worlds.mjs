@@ -12,6 +12,9 @@ const random = i => {
   const value = Math.sin(i * 127.1 + 73.2) * 43758.5453
   return value - Math.floor(value)
 }
+const glassLayers=[[0,2.26,-.55],[0,-.17,-1.18],[0,-2.43,-1.94]]
+const flatLayers=[[0,2.47,0],[0,-.22,0],[0,-2.8,0]]
+const glassTilt=.78
 const rgb = hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
 const shade = (a,b,u) => 'rgb('+rgb(a).map((v,i)=>Math.round(mix(v,rgb(b)[i],clamp(u)))).join(',')+')'
 
@@ -118,7 +121,8 @@ export class Stage {
     this.ctx.lineJoin='round';this.ctx.lineCap='round'
     worlds[state.world](this,state)
     if(state.interactive && state.shock>0 && !['flat','inflection'].includes(state.world)) {
-      const p=frame(state.model,0,state.world==='layers'?[0,2.49,-.35]:state.world==='gyroscope'?[0,.57,0]:[0,1.05,0])
+      const inclination=state.world==='layers'&&state.three!==false?glassTilt:0
+      const p=frame(state.model,0,state.world==='layers'?(state.three===false?flatLayers:glassLayers)[0]:state.world==='gyroscope'?[0,.57,0]:[0,1.05,0],inclination)
         .point(state.impact,state.model.functions[0](state.impact))
       screenPulse(this,p,state.shock)
     }
@@ -280,69 +284,88 @@ function fabric(s,state) {
 
 function inflection(s,state) {
   const {model,x,time=0,p=.5,orbit=0,tilt=0,zoom=1,shock=0}=state
-  const m=evaluate(model,x), warmth=clamp(.5+m.second*.33)
-  const origin=[0,.6,0], scale=(s.portrait?11.3:9.2)/zoom
-  const yaw=mix(-.44,.48,p)+orbit
-  nebula(s,time,m.second<0?'#0644bd69':'#bc3b2067')
-  s.aim([Math.sin(yaw)*scale,(2.55+tilt*3.8)/zoom,Math.cos(yaw)*scale],[0,1.08,-.55],.88)
-  const pt=frame(model,0,origin).point(2,model.functions[0](2))
-  const portal=add(pt,[0,0,-3.54])
-  const event=shock>0?Math.exp(-shock*1.18):0
+  const m=evaluate(model,x),warmth=clamp(.5+m.second*.39)
+  const origin=[0,.57,0], distance=(s.portrait?11.2:9.1)/zoom
+  const yaw=mix(-.33,.34,p)+orbit
+  nebula(s,time,m.second<0?'#06306a45':'#6c261742')
+  s.aim([Math.sin(yaw)*distance,(2.01+tilt*3.2)/zoom,Math.cos(yaw)*distance],[0,1.1,-.9],.90)
+  const boundary=frame(model,0,origin).point(2,model.functions[0](2))
+  const core=add(boundary,[0,-.21,-2.9])
+  const event=shock>0?Math.exp(-shock*1.48):0
+  const [cx,cy]=s.project(core)
   const c=s.ctx
+  const frequency=time*5.2
   c.save()
   c.globalCompositeOperation='screen'
-  const [cx,cy]=s.project(portal)
-  s.haze(cx,cy,264*s.s,'#195afb68')
-  s.haze(cx,cy,193*s.s,'#ef590351')
-  for(let i=0;i<31;i++){
-    const offset=i/30
-    const advance=(m.angle*.56+time*.13)+offset*.83
-    const lane=list(72,j=>{
-      const u=j/71, a=u*tau*1.16+advance, r=mix(.37,6.45,u*u)+offset*.84
-      return add(portal,[Math.cos(a)*r,Math.sin(a)*r*(.72+offset*.2),-u*3+Math.sin(a)*offset*.74])
-    })
-    const hot=i<15?warmth:1-warmth
-    c.globalAlpha=.22+hot*.49+event*.2
-    s.path(lane,i<15?'#ff9c3e':'#60bfff',i%7===0?2.45:.69)
+  for(const side of [-1,1]){
+    const hot=side>0?warmth:1-warmth
+    const tint=side<0?'#50bcff':'#ffab39'
+    const [bx,by]=s.project(add(core,[side*3.24,-.08,-.48]))
+    s.haze(bx,by,292*s.s,side<0?'#147cff6d':'#f56b165d')
+    for(let i=0;i<37;i++){
+      const key=i+(side<0?0:200),phi=random(key+41)*tau
+      const strength=.42+random(key+127)*1.82
+      const lane=(i/36-.5)*1.17
+      const points=list(57,j=>{
+        const u=j/56, ax=u*9.9
+        const amp=Math.sin(u*Math.PI*.91)*strength
+        const flare=event*.52*Math.sin(u*10-frequency)
+        const wave=Math.sin(u*15+phi-frequency*.45)+.36*Math.sin(u*38-phi*2+frequency)+.096*Math.sin(u*103+phi*3-frequency*.78)
+        const lobe=Math.cos(u*8+phi+frequency*.25)*(u+.07)
+        const y=lane*(.13+u*3.8)+amp*(wave*.64+lobe*.66)+flare
+        const z=amp*Math.cos(u*7+phi)+lane*1.24*u+u*.85
+        return add(core,[side*(ax+.045),y,z])
+      })
+      if(i%3===0){
+        const start=11+(i*7)%29
+        const branch=list(15,j=>{
+          const v=j/14, point=points[start+j]
+          return add(point,[side*v*.23,Math.sin(v*4.2+phi)*v*strength*.43,Math.cos(v*7-phi)*v*.48])
+        })
+        c.globalAlpha=.44+event*.25
+        s.path(branch,tint,.75)
+      }
+      const thick=i%7===0
+      c.globalAlpha=(.14+hot*.26+event*.39)*(thick?1:.74)
+      if(thick)s.path(points,tint,4.8)
+      c.globalAlpha=(.22+hot*.40+event*.33)*(thick?1:.81)
+      s.path(points,thick?(side<0?'#c3f3ff':'#ffdc92'):tint,thick?1.47:.58)
+    }
+    for(let i=0;i<36;i++){
+      const r=(random(i+51)+time*.42+event*shock*.29)%1
+      const ax=.19+r**1.27*7.1
+      const spread=.21+r*1.7
+      const y=(random(i+800)-.5)*spread*2+Math.sin(time*2+i)*r*.26
+      const z=(random(i+187)-.5)*1.49*r
+      const from=add(core,[side*ax,y,z]),to=add(from,[side*(.05+r*.19+event*.11),r*.017,0])
+      c.globalAlpha=(.37+event*.51)*(1-r*.64)
+      s.path([from,to],i%5===0?'#fff2d7':tint,i%5===0?2.45:.82)
+    }
   }
   c.restore()
-  for(const side of [-1,1]){
-    for(let lane=0;lane<16;lane++){
-      const weight=lane/15
-      const ribbon=list(57,j=>{
-        const t=j/56, ax=side*(t*9.1+.19)
-        return [ax,-.9+.25*Math.sin(t*5+weight*3)+side*.59*t*t+(weight-.5)*1.05, -2.5+weight*6.4+t*2]
-      })
-      c.globalAlpha=.26+.27*(1-weight)
-      s.path(ribbon,side===1?'#ff9948':'#498fff',lane%5===0?1.45:.66)
-    }
-  }
-  c.globalAlpha=1
   if(event){
+    c.save()
+    c.globalCompositeOperation='screen'
     for(let i=0;i<3;i++){
-      const radius=.6+shock*(4.5+i*.9)+i*.43
-      c.globalAlpha=event*(1-i*.24)
-      s.path(list(89,j=>{const a=j/88*tau;return add(portal,[Math.cos(a)*radius,Math.sin(a)*radius*.75,Math.sin(a)*.6+i*.23])}),
-        '#ffe7a1',3-i*.57)
+      const r=.31+shock*(3.9+i*.89)+i*.26
+      c.globalAlpha=event*(.84-i*.2)
+      const points=list(93,j=>{
+        const a=j/92*tau
+        return add(core,[Math.cos(a)*r,Math.sin(a)*r*.71,Math.sin(a)*.74-i*.39])
+      })
+      s.path(points,'#ffcb6a',7-i)
+      s.path(points,'#fff4c9',2-i*.27)
     }
+    c.restore()
   }
-  c.globalAlpha=1
-  if(event){
-    for(let i=0;i<35;i++){
-      const a=random(i+293)*tau,r=(.65+random(i+184)*4.8)*(shock+.19)
-      const v=[Math.cos(a),Math.sin(a)*.83,Math.sin(a*.4)*.35]
-      c.globalAlpha=event*(.29+.44*random(i+145))
-      s.path([add(portal,mul(v,r)),add(portal,mul(v,r+.14+.58*shock))],i%3===0?'#fff0b3':'#ff9c51',i%5===0?1.6:.65)
-    }
-  }
-  c.globalAlpha=1
-  flare(s,cx,cy,.83+event*2.05,'#ff9b44')
-  vignette(s,.66)
+  flare(s,cx,cy,1.34+event*2.1,'#ff9c55')
+  flare(s,cx,cy,.62+event*.79,'#81d7ff')
+  vignette(s,.68)
   graph(s,state,{origin,labels:true})
   if(state.interactive)overlayDerivatives(s,state,origin)
   const center=frame(model,0,origin).point(x,m.y)
-  const ring=list(75,j=>{
-    const a=j/74*tau,u=Math.cos(a)*1.02,v=Math.sin(a)*.52
+  const ring=list(73,j=>{
+    const a=j/72*tau,u=Math.cos(a)*1.02,v=Math.sin(a)*.52
     return add(center,[u*Math.cos(m.angle)-v*Math.sin(m.angle),u*Math.sin(m.angle)+v*Math.cos(m.angle),Math.sin(a)*.47])
   })
   s.beam(ring,tone(m.second,x===2),1.1)
@@ -495,76 +518,130 @@ function overlayDerivatives(s,state,origin) {
   for(const layer of [1,2]) graph(s,state,{layer,origin,axes:false,tangent:false,labels:false})
 }
 
+function projectorDeck(s,time) {
+  const center=[0,-4.05,-1.30], deck=[]
+  cylinder(s,deck,center,2.82,.38,'#203e58')
+  cylinder(s,deck,add(center,[0,.24,0]),2.45,.16,'#132e46')
+  cylinder(s,deck,add(center,[0,.36,0]),1.55,.13,'#1f4760')
+  s.faces(deck)
+  const ring=(r,h)=>list(81,i=>add(center,[r*Math.cos(i/80*tau),h,r*Math.sin(i/80*tau)]))
+  s.beam(ring(2.74,.07),'#d99a52',1.65)
+  s.beam(ring(2.35,.32),'#6dc6ff',1.6)
+  s.beam(ring(1.52,.44),'#6de6ff',2.15)
+  s.path(ring(.78,.45),'#86e4ff',1.1)
+  for(let i=0;i<24;i++){
+    const a=i/24*tau,r=2.19
+    const pos=add(center,[Math.cos(a)*r,.32,Math.sin(a)*r])
+    s.path([pos,add(pos,[Math.cos(a)*.13,0,Math.sin(a)*.13])],i%5===0?'#ffdda4':'#438aab',1.3)
+  }
+  const source=add(center,[0,.45,0])
+  const [sx,sy]=s.project(source)
+  flare(s,sx,sy,.84,'#4bcbff')
+  for(const side of [-1,1]){
+    const start=[side*4.63,-3.75,-1.73]
+    const finish=[side*3.21,2.7,-3.19]
+    s.path([add(start,[-.13,0,0]),add(start,[.13,0,0]),finish],null,1,'#50c4ff29')
+    s.path([start,finish],'#5edafa95',1.62)
+    const [px,py]=s.project(start)
+    flare(s,px,py,.37+.10*Math.sin(time*2+side),'#5abfff')
+  }
+  return source
+}
+
+function layerGrid(s,plane,r,low,high,tint,time) {
+  for(let i=1;i<20;i++){
+    const u=mix(-r,r,i/20)
+    s.path([plane(u,low),plane(u,high)],tint+(i%5===0?'85':'38'),i%5===0?.84:.62)
+  }
+  for(let j=1;j<13;j++){
+    const v=mix(low,high,j/13)
+    s.path([plane(-r,v),plane(r,v)],tint+(j%4===0?'78':'37'),j%4===0?.8:.55)
+  }
+  const c=s.ctx
+  for(let i=0;i<35;i++){
+    const ix=1+(i*7)%19,iy=1+((i*11+Math.floor(i/4))%12)
+    const [x,y,z]=s.project(plane(mix(-r,r,ix/20),mix(low,high,iy/13)))
+    if(z<.12)continue
+    c.globalAlpha=.39+.59*(.5+.5*Math.sin(time*3+i*1.9))**4
+    c.fillStyle=i%4===0?'#fff5d3':tint
+    c.fillRect(x,y,s.s*(i%6===0?2.8:1.54),s.s*(i%6===0?2.8:1.54))
+  }
+  c.globalAlpha=1
+}
+
 function layers(s,state) {
   const {x,time=0,p=.5,orbit=0,tilt=0,zoom=1,linked=true,three=true,compare=false,stageCount=3}=state
-  s.sky('#070b13','#241b26','#92624461',.52,.36)
-  const positions=three?[[0,2.49,-.35],[0,-.16,-1.08],[0,-2.7,-1.81]]:[[0,2.47,0],[0,-.22,0],[0,-2.8,0]]
-  const rot=three?orbit+mix(-.52,.36,p):0
-  const distance=(s.portrait?12.6:8.8)/zoom
-  const inclination=three?.52:0
-  s.aim([Math.sin(rot)*distance,three?1.7+tilt*6+Math.sin(p*Math.PI*2)*1.17:0,Math.cos(rot)*distance],[0,.24,-.95],s.portrait?.84:.70)
+  s.sky('#030913','#102436','#1a55a16d',.51,.47)
+  const positions=three?glassLayers:flatLayers
+  const rot=three?orbit+mix(-.38,.61,p):0
+  const distance=(s.portrait?11.3:9.7)/zoom
+  const inclination=three?glassTilt:0
+  const cTheta=Math.cos(inclination),sTheta=Math.sin(inclination)
+  s.aim([Math.sin(rot)*distance,three?2.37+tilt*6+Math.sin(p*tau)*.81:0,Math.cos(rot)*distance],[0,-.22,-1],s.portrait?.81:.72)
+  let projector
   if(three){
-    for(let i=0;i<9;i++){
-      const z=-4.45-i*1.22
-      const path=[[-5.6,-4.1,z],[-5.6,4.8,z],[-4.15,6.2,z],[4.15,6.2,z],[5.6,4.8,z],[5.6,-4.1,z]]
-      s.path(path,'#946e503c',1.2)
-      for(const side of [-1,1]){
-        s.path([[side*4.94,-4.1,z],[side*4.94,4.55,z]],'#c2966435',3)
-        s.path([[side*5.13,-4.1,z],[side*5.13,4.55,z]],'#ffce8140',.8)
+    for(let i=0;i<7;i++){
+      const z=-5.1-i*1.62
+      const frame=[[-5.7,-4.29,z],[-5.7,4.4,z],[-4.89,5.38,z],[4.89,5.38,z],[5.7,4.4,z],[5.7,-4.29,z]]
+      s.path(frame,'#67a1ca3e',1)
+    }
+    for(let i=-8;i<=8;i++){
+      s.path([[i*1.12,-4.28,-16],[i*1.12,-4.28,5]],'#6599be25',.66)
+      s.path([[-9,-4.28,i*1.25-5],[9,-4.28,i*1.25-5]],'#6599be21',.66)
+    }
+    for(const side of [-1,1]){
+      const points=list(19,i=>[side*(3.66+random(i+161)*1.9),random(i+233)*5.2-2.2,-4.2-random(i+518)*2.1])
+      for(let i=0;i<points.length;i++){
+        if(i%3!==0)s.path([points[i],points[(i+4)%points.length]],'#54acdd35',.7)
+        const [px,py]=s.project(points[i])
+        s.haze(px,py,(3+i%4)*s.s,'#90dcff9c')
       }
     }
-    for(let i=-7;i<=7;i++){
-      s.path([[i*1.2,-4.27,-15],[i*1.2,-4.27,5]],'#cb936226',.7)
-      s.path([[-8,-4.27,i*1.4-5],[8,-4.27,i*1.4-5]],'#cb936220',.7)
-    }
-    for(let i=0;i<50;i++){
-      const v=(random(i+79)+time*.12)%1
-      const pt=s.project([(random(i+114)-.5)*11,v*9-4.5,-1-random(i+307)*11])
-      if(pt[2]>.5)s.haze(pt[0],pt[1],(i%6===0?5:2.3)*s.s,'#ffe8af70')
-    }
+    projector=projectorDeck(s,time)
   }
   const markers=[]
   for(let i=0;i<stageCount;i++){
     if(!state.visibility[i])continue
-    const origin=positions[i], tint=['#ffc87a','#ddaaff','#8abfff'][i]
-    const plane=(a,b,d=0)=>add(origin,[a,b*Math.cos(inclination),-b*Math.sin(inclination)+d])
-    const limits=list(60,j=>state.model.functions[i](mix(...state.model.range,j/59))*state.model.scales[i])
-    const low=Math.min(-1.06,...limits)-.14,high=Math.max(1.82,...limits)+.15
-    const r=3.5
+    const origin=positions[i],tint=['#ffc670','#8dcdff','#5fbcff'][i]
+    const plane=(a,b,d=0)=>add(origin,[a,b*cTheta,-b*sTheta+d])
+    const limits=list(61,j=>state.model.functions[i](mix(...state.model.range,j/60))*state.model.scales[i])
+    const low=Math.min(-1.07,...limits)-.12,high=Math.max(1.79,...limits)+.12
+    const r=3.56
     const bounds=[plane(-r,low),plane(r,low),plane(r,high),plane(-r,high)]
     if(three){
-      for(const side of [-1,1]){
-        const shelf=[plane(side*r,low),plane(side*r,high),plane(side*r,high,-1.14),plane(side*r,low,-1.14)]
-        s.path(shelf,tint+'66',.9,glassFill(s,shelf,tint))
-      }
-      const back=[plane(-r,high),plane(r,high),plane(r,high,-1.14),plane(-r,high,-1.14)]
-      s.path(back,tint+'84',.9,tint+'18')
-      s.path([plane(-r,low),plane(r,low),plane(r,low-.12,-.13),plane(-r,low-.12,-.13)],tint+'53',.7,tint+'37')
-    }
-    s.path(bounds,tint+'c2',1.32,glassFill(s,bounds,tint))
-    s.beam([plane(-r,low),plane(r,low)],tint,1.27)
-    for(let j=1;j<14;j++){
-      const u=mix(-r,r,j/14)
-      s.path([plane(u,low),plane(u,high)],tint+'31',.54)
-      if(j<10){
-        const v=mix(low,high,j/10)
-        s.path([plane(-r,v),plane(r,v)],tint+'29',.53)
+      const thickness=.16
+      const lower=bounds.map(point=>add(point,[0,-thickness,0]))
+      s.path([bounds[0],bounds[1],lower[1],lower[0]],tint+'9e',.87,tint+'47')
+      for(const side of [0,1]){
+        const end=side===0?3:2
+        s.path([bounds[side],bounds[end],lower[end],lower[side]],tint+'5c',.6,tint+'22')
       }
     }
-    s.label(plane(-2.77,high-.34),['y = f(x)','y = f′(x)','y = f″(x)'][i],tint,17)
+    s.path(bounds,tint+'d9',1.46,glassFill(s,bounds,tint))
+    if(three)layerGrid(s,plane,r,low,high,tint,time)
+    s.beam([bounds[0],bounds[1]],tint,1.79)
+    for(const point of [bounds[0],bounds[1],bounds[2]]){
+      if(three)s.dot(point,tint,2.1)
+    }
+    s.label(plane(-2.87,high-.31),['y = f(x)','y = f′(x)','y = f″(x)'][i],tint,17)
     const reveal=state.trace?i===0?1:clamp((p-(i===1?.09:.24))*3.6):1
     const marker=graph(s,state,{origin,layer:i,reveal,axes:true,labels:!compare,tilt:inclination})
     if(marker)markers.push(marker)
   }
   if(linked&&markers.length>1){
-    s.beam(markers,'#ffcd82',2.9)
-    s.path(markers,'#fff4df',1.25)
+    if(projector){
+      const last=markers.at(-1)
+      s.path([add(projector,[-.16,0,0]),add(projector,[.16,0,0]),last],null,1,'#69cfff40')
+      s.beam([projector,last],'#5acaff',1.85)
+    }
+    s.beam(markers,'#b6eaff',2.7)
+    s.path(markers,'#fff7dc',1.05)
     for(let i=0;i<markers.length;i++){
       const [px,py]=s.project(markers[i])
-      flare(s,px,py,.43,'#ffd583')
+      flare(s,px,py,.42,i===0?'#ffcf82':'#7edcff')
       if(i){
-        const u=(time*.77+i*.42)%1
-        s.dot(add(markers[i-1],mul(sub(markers[i],markers[i-1]),u)),'#ffe1a3',4.6)
+        const from=markers[i-1],to=markers[i],u=(time*.87+i*.42)%1
+        s.dot(add(from,mul(sub(to,from),u)),'#d8f6ff',4.1)
       }
     }
   }
