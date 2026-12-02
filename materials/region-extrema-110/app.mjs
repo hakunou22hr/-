@@ -1,7 +1,7 @@
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import './style.css'
-import { conditions, minR, maxR, mix } from './math.mjs'
+import { conditions, circleMilestones, minR, maxR, mix, smooth } from './math.mjs'
 import { drawDiagram } from './film.mjs'
 import videoUrl from './media/lesson.mp4?url'
 import posterUrl from './media/poster.jpg?url'
@@ -70,7 +70,7 @@ for(const button of document.querySelectorAll('[data-time]')){
 const canvas=select('canvas'),ctx=canvas.getContext('2d')
 const slider=select('#radius'), status=select('#status'), play=select('#play')
 const toggles=[...document.querySelectorAll('fieldset input')]
-let radius=1.1,animation=0
+let radius=1.1,animation=0,burstFrame=0,hit
 const focusFor=()=>radius===minR?'min':radius===maxR?'max':undefined
 function draw(){
   const {width:w,height:h}=canvas
@@ -81,11 +81,13 @@ function draw(){
   const scale=Math.min((cw-64)/5.03,(ch-62)/4.48)
   const project=([x,y])=>[(cw-5.03*scale)/2+(x+.75)*scale,(ch-4.48*scale)/2+(3.83-y)*scale]
   const active=toggles.map(input=>input.checked)
-  drawDiagram(ctx,{project,radius,active,focus:active.every(Boolean)?focusFor():undefined})
+  const time=performance.now()/1000
+  const impact=hit&&time-hit.start<1.1?{contact:hit.contact,age:time-hit.start}:undefined
+  drawDiagram(ctx,{project,radius,active,time,impact,growing:Boolean(animation),focus:active.every(Boolean)?focusFor():undefined})
   ctx.restore()
   select('#r').textContent=radius.toFixed(2)
   select('#k').textContent=(radius*radius).toFixed(2)
-  const text=!active.every(Boolean)?'3条件を重ねると領域 D が見える。':radius===minR?'最初の接点 H。k の最小値は 16/5。':radius===maxR?'最遠点 C。k の最大値は 45/4。':radius<minR?'円はまだ領域 D に届いていない。':radius>maxR?'円は領域 D 全体より外側にある。':'円と領域 D に共有点がある。'
+  const text=!active.every(Boolean)?'3条件を重ねると領域 D が見える。':radius===minR?'最初の接点 H。k の最小値は 16/5。':radius===maxR?'最遠点 C。k の最大値は 45/4。':radius<minR?'円はまだ領域 D に届いていない。':radius>maxR?'円は領域 D 全体より外側にある。':impact&&radius===impact.contact.radius&&['A','B'].includes(impact.contact.key)?`頂点 ${impact.contact.key} に到達。さらに円を広げてみよう。`:'円と領域 D に共有点がある。'
   if(status.textContent!==text)status.textContent=text
 }
 new ResizeObserver(()=>{
@@ -97,26 +99,60 @@ new ResizeObserver(()=>{
 function stop(){
   cancelAnimationFrame(animation);animation=0;play.textContent='円を広げる'
 }
-function setRadius(value){radius=value;slider.value=String(value);draw()}
+function clearBurst(){
+  cancelAnimationFrame(burstFrame);burstFrame=0;hit=undefined
+}
+function startBurst(contact){
+  hit={contact,start:performance.now()/1000}
+  if(burstFrame)return
+  const tick=now=>{
+    burstFrame=0
+    draw()
+    if(hit&&now/1000-hit.start<1.1)burstFrame=requestAnimationFrame(tick)
+  }
+  burstFrame=requestAnimationFrame(tick)
+}
+function setRadius(value,{force=false,quiet=false}={}){
+  if(!quiet&&toggles.every(input=>input.checked)){
+    const crossed=circleMilestones.filter(({radius:r})=>(radius<r&&value>=r)||(radius>r&&value<=r)||(force&&value===r))
+    const contact=value>=radius?crossed.at(-1):crossed[0]
+    if(contact)startBurst(contact)
+  }
+  radius=value
+  slider.value=String(value)
+  draw()
+}
 slider.oninput=()=>{
   stop()
   const value=Number(slider.value)
-  setRadius(Math.abs(value-minR)<.022?minR:Math.abs(value-maxR)<.022?maxR:value)
+  const near=circleMilestones.find(contact=>Math.abs(value-contact.radius)<.022)
+  setRadius(near?.radius??value)
 }
-toggles.forEach(input=>{input.onchange=draw})
-select('#reset').onclick=()=>{stop();toggles.forEach(input=>{input.checked=true});setRadius(1.1)}
-select('#min').onclick=()=>{stop();toggles.forEach(input=>{input.checked=true});setRadius(minR)}
-select('#max').onclick=()=>{stop();toggles.forEach(input=>{input.checked=true});setRadius(maxR)}
+toggles.forEach(input=>{input.onchange=()=>{clearBurst();draw()}})
+select('#reset').onclick=()=>{stop();clearBurst();toggles.forEach(input=>{input.checked=true});setRadius(1.1,{quiet:true})}
+select('#min').onclick=()=>{stop();toggles.forEach(input=>{input.checked=true});setRadius(minR,{force:true})}
+select('#max').onclick=()=>{stop();toggles.forEach(input=>{input.checked=true});setRadius(maxR,{force:true})}
 play.onclick=()=>{
   if(animation){stop();return}
   toggles.forEach(input=>{input.checked=true})
+  clearBurst()
+  if(radius>=maxR)setRadius(.5,{quiet:true})
   play.textContent='一時停止'
-  const start=performance.now(),from=radius>=maxR?.5:radius
+  const legs=[]
+  let from=radius,cursor=0
+  for(const contact of circleMilestones.filter(item=>item.radius>radius)){
+    const reach=cursor+Math.max(.37,(contact.radius-from)*1.2)
+    const hold=reach+.66
+    legs.push({from,to:contact.radius,start:cursor,reach,hold})
+    from=contact.radius;cursor=hold
+  }
+  const start=performance.now()
   const tick=now=>{
-    const ratio=Math.min(1,(now-start)/3600)
-    setRadius(ratio===1?maxR:mix(from,maxR,ratio))
-    if(ratio<1)animation=requestAnimationFrame(tick)
-    else stop()
+    const elapsed=(now-start)/1000
+    const leg=legs.find(item=>elapsed<item.hold)
+    if(!leg){setRadius(maxR);stop();return}
+    setRadius(elapsed>=leg.reach?leg.to:mix(leg.from,leg.to,smooth((elapsed-leg.start)/(leg.reach-leg.start))))
+    animation=requestAnimationFrame(tick)
   }
   animation=requestAnimationFrame(tick)
 }

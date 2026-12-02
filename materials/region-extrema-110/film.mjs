@@ -1,6 +1,6 @@
 import { writeDoubleBars } from './inequalities.mjs'
 import { drawCorridor } from './corridor.mjs'
-import { bounds, clip, conditions, H, maxR, minR, vertices, mix, smooth } from './math.mjs'
+import { bounds, clip, conditions, H, maxR, minR, vertices, circleMilestones, circleEdgePoints, mix, smooth } from './math.mjs'
 
 const gold='#ffdc8a', cyan='#65ecde', ink='#eef6f7', muted='#a4b5c4'
 const tau=2*Math.PI
@@ -36,8 +36,53 @@ function point(c,p,color,r=5) {
 }
 function circle(r,segments=162) { return seq(segments+1,i=>[r*Math.cos(tau*i/segments),r*Math.sin(tau*i/segments)]) }
 
+function luminousCircle(c,project,radius,color,time,growing){
+  if(growing){
+    const trailRadius=Math.max(.014,radius-.094)
+    c.save();c.globalAlpha*=.29
+    line(c,circle(trailRadius).map(p=>project(p)),color,1.8)
+    c.restore()
+  }
+  const rim=circle(radius).map(p=>project(p))
+  c.save()
+  c.globalCompositeOperation='screen'
+  const alpha=c.globalAlpha
+  for(const [width,opacity] of [[27,.077],[15,.14],[8,.31],[3.7,.98]]){
+    c.globalAlpha=alpha*opacity
+    line(c,rim,color,width)
+  }
+  c.globalAlpha=alpha*.89
+  line(c,rim,'#e9ffff',1.15)
+  for(let i=0;i<3;i++){
+    const phase=time*1.6+i*tau/3
+    const spark=project([radius*Math.cos(phase),radius*Math.sin(phase)])
+    halo(c,...spark,20,color+'ad')
+  }
+  c.restore()
+}
+
+function contactBurst(c,project,contact,age){
+  const spot=project(contact.point),strength=Math.max(0,1-age/1.10)
+  if(!strength)return
+  c.save()
+  c.globalCompositeOperation='screen'
+  c.globalAlpha*=strength
+  halo(c,...spot,60+age*68,contact.color+'a7')
+  for(let i=0;i<3;i++){
+    const r=8+i*10+age*(44+i*12)
+    line(c,circle(r,44).map(([x,y])=>[spot[0]+x,spot[1]+y]),contact.color,2.9-i*.56)
+  }
+  for(let i=0;i<14;i++){
+    const a=i*tau/14,dx=Math.cos(a),dy=Math.sin(a)
+    const inner=11+age*38, outer=inner+8+rand(i+373)*21
+    line(c,[[spot[0]+dx*inner,spot[1]+dy*inner],[spot[0]+dx*outer,spot[1]+dy*outer]],i%3===0?ink:contact.color,1.5)
+  }
+  point(c,spot,'#fff9db',7)
+  c.restore()
+}
+
 const rect = ([x,y])=>[x,y]
-export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1,1], triangle=1, radius, focus, annotation=true, orbit=false, step=0}) {
+export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1,1], triangle=1, radius, focus, annotation=true, orbit=false, step=0, wideCircle=false, time=0, growing=false, impact}) {
   const projectAt=(p,z=0)=>project(p,z)
   if(orbit)for(let i=0;i<3;i++){
     const r=1.6+i*.71
@@ -70,9 +115,14 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
   const O=projectAt(base)
   if(radius>0.01){
     c.save()
-    const crop=bounds.map(p=>projectAt(p))
+    const crop=wideCircle?[[506,63],[1256,63],[1256,649],[506,649]]:bounds.map(p=>projectAt(p))
     c.beginPath();crop.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip()
-    beam(c,circle(radius).map(p=>projectAt(p)),focus==='min'?cyan:gold,3.2)
+    const color=radius>=maxR?'#ffbd49':radius<=minR?'#23f5e5':'#45c7ff'
+    luminousCircle(c,projectAt,radius,color,time,growing)
+    if(active.every(Boolean)){
+      for(const q of circleEdgePoints(radius))point(c,projectAt(q),color,3.5)
+      if(impact)contactBurst(c,projectAt,impact.contact,impact.age)
+    }
     c.restore()
   }
   point(c,O,ink,3.1);words(c,'O',O[0]-10,O[1]+21,18,ink,{align:'right',math:true})
@@ -83,7 +133,7 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
       const z=[-.1,.05],u=[-.05,-.1]
       line(c,[z,z.map((x,i)=>x+u[i]),u].map(v=>projectAt(target.map((x,i)=>x+v[i]))),cyan,1.6)
     }
-    point(c,P,focus==='min'?cyan:gold,6)
+    point(c,P,focus==='min'?'#5effef':'#ffc45b',6)
     if(focus==='min')words(c,'H (4/5, 8/5)',P[0]+14,P[1]+25,18,cyan,{math:true})
   }
   const xAxis=projectAt([4.28,0]),yAxis=projectAt([0,3.83])
@@ -94,7 +144,7 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
     if(i<4){const y=projectAt([0,i]);words(c,String(i),y[0]-8,y[1]+5,14,muted,{align:'right'})}
   }
   if(step>0)for(let i=0;i<step;i++){
-    const v=projectAt(vertices[i]);beam(c,[O,v],i===2?gold:'#9dafcf',i===2?2.4:1.05)
+    const v=projectAt(vertices[[1,0,2][i]]);beam(c,[O,v],i===2?gold:'#9dafcf',i===2?2.4:1.05)
   }
 }
 
@@ -105,12 +155,26 @@ export function stateAt(t) {
   for(const end of boundaries)if(t>=end)stage++
   const alpha=conditions.map((_,i)=>fx(10+i*4.2,13+i*4.2))
   const triangle=fx(23,29)
-  let radius=0,focus,step=0
-  if(stage===3)radius=mix(.53,1.18,fx(35,42))
-  if(stage===4){radius=mix(1.18,minR,fx(45,54));if(t>=54)focus='min'}
-  if(stage===5){radius=mix(minR,maxR,fx(62,71));step=t<64?0:t<67?1:t<71?2:3;if(t>=71)focus='max'}
+  let radius=0,focus,step=0,impact,growing=false
+  const beats=[{ time:54, contact:circleMilestones[0] },{ time:64.6, contact:circleMilestones[1] },
+    { time:67.5, contact:circleMilestones[2] },{ time:71, contact:circleMilestones[3] }]
+  if(stage===3){radius=mix(.22,1.18,fx(35,44));growing=t<44}
+  if(stage===4){radius=mix(1.18,minR,fx(45,54));if(t>=54)focus='min';else growing=true}
+  if(stage===5){
+    const index=beats.findIndex(beat=>t<beat.time)
+    if(index<0){radius=maxR;focus='max';step=3}
+    else{
+      const from=beats[index-1],to=beats[index]
+      const start=index===1?62:from.time+.60
+      radius=mix(from.contact.radius,to.contact.radius,fx(start,to.time))
+      growing=t>start
+      step=index-1
+    }
+  }
   if(stage>=6){radius=stage===6?maxR:minR;focus=stage===6?'max':'min';if(stage===6)step=3}
-  return {stage,alpha,triangle,radius,focus,step}
+  const hit=beats.find(beat=>t>=beat.time&&t-beat.time<1.1)
+  if(hit)impact={contact:hit.contact,age:t-hit.time}
+  return {stage,alpha,triangle,radius,focus,step,time:t,impact,growing}
 }
 
 const scenes=[
@@ -197,7 +261,13 @@ export function renderFilm(canvas,t,renderCorridor) {
     const depth=1+(Math.sin(swing)*x+z)*.077
     return [867+(Math.cos(swing)*x*110-z*82)/depth,352-(y*108+Math.sin(swing)*x*17+z*39)/depth]
   }
-  if(state.stage!==0) drawDiagram(c,{...state,project,orbit:true,annotation:state.stage>=2})
+  const wideCircle=state.stage>=3
+  const open=smooth((t-38)/8)
+  function circleProject([x,y],z=0) {
+    const [px,py]=project([x,y],z)
+    return [mix(px,878+x*79-z*47,open),mix(py,350-y*79-z*23,open)]
+  }
+  if(state.stage!==0) drawDiagram(c,{...state,project:wideCircle?circleProject:project,wideCircle,orbit:true,annotation:state.stage>=2})
   words(c,'数学Ⅱ / 領域と最大・最小',54,48,15,cyan,{bold:true})
   words(c,scene.title,54,state.stage===0?138:119,state.stage===0?49:39,ink,{bold:true})
   words(c,scene.lead,54,state.stage===0?184:165,20,muted)
@@ -214,7 +284,8 @@ export function renderFilm(canvas,t,renderCorridor) {
   }
   if(state.stage===5){
     words(c,`r = ${state.radius.toFixed(2)}`,56,405,26,muted,{math:true})
-    if(state.focus)words(c,'最遠点 C',56,458,30,gold,{bold:true})
+    if(state.impact)words(c,`頂点 ${state.impact.contact.key} に到達`,56,458,27,state.impact.contact.color,{bold:true})
+    else if(state.focus)words(c,'最遠点 C',56,458,30,gold,{bold:true})
   }
   c.fillStyle='#080e19e8';c.fillRect(0,656,1280,64)
   words(c,scene.foot,640,694,20,ink,{align:'center'})

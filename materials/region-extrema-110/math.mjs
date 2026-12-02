@@ -31,3 +31,27 @@ export function clip(polygon,{a,b,c}) {
     return result
   })
 }
+
+export const circleMilestones = [
+  { key:'H', point:H, radius:minR, color:'#52fff0' },
+  { key:'B', point:vertices[1], radius:Math.sqrt(value(vertices[1])), color:'#48c5ff' },
+  { key:'A', point:vertices[0], radius:Math.sqrt(value(vertices[0])), color:'#c6a1ff' },
+  { key:'C', point:far, radius:maxR, color:'#ffc050' },
+]
+
+export function circleEdgePoints(radius) {
+  const points=[]
+  for(const [i,from] of vertices.entries()){
+    const to=vertices[(i+1)%vertices.length]
+    const d=to.map((v,j)=>v-from[j]),a=value(d),b=dot(from,d)
+    const discriminant=b*b-a*(value(from)-radius*radius)
+    if(discriminant < -1e-10)continue
+    const root=Math.sqrt(Math.max(0,discriminant))
+    for(const u of [(-b-root)/a,(-b+root)/a]){
+      if(u < -1e-10 || u > 1+1e-10)continue
+      const point=from.map((v,j)=>mix(v,to[j],clamp(u)))
+      if(!points.some(p=>value(p.map((v,j)=>v-point[j]))<1e-14))points.push(point)
+    }
+  }
+  return points
+}
