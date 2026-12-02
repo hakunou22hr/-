@@ -68,13 +68,15 @@ function classroom(d,s) {
   }
   const z=-2.46+Math.pow(s.board,5)*2;
   const points=ring(1+s.board*.25,z).map(([x,y,p])=>V(x,y+.28,p));
-  line(points,'#c9dfd4',1.8);
-  line([V(-1.46,.28,z),V(1.46,.28,z)],'#9bb9a6',1);
-  line([V(0,-1.02,z),V(0,1.56,z)],'#9bb9a6',1);
-  line([V(0,.28,z),V(.73,.94,z)],'#99d4fa',2);
-  if(s.board>.4) {
-    glow(V(.73,.94,z),.43*s.board,'#6bd1ff');
-    for(let k=0;k<4;k++) line(ring(1+s.board*.25+k*.018,z+k*.1).map(([x,y,p])=>V(x,y+.28,p)),'#62c9ff',k===0?4:1,.25+s.board*.15);
+  line(points,'#eee9d7',1.75,.91);
+  line([V(-1.46,.28,z),V(1.46,.28,z)],'#d8d2c0',1,.59);
+  line([V(0,-1.02,z),V(0,1.56,z)],'#d8d2c0',1,.59);
+  line([V(0,.28,z),V(.73,.94,z)],'#ecd8a6',1.8,.88);
+  const portal=ease((s.board-.81)/.19);
+  if(portal>0){
+    glow(V(.73,.94,z),.16+.17*portal,'#ffe5b1',portal*.8);
+    line(points,'#ffd696',3,.62*portal);
+    line(points,'#ffe7bc',12,.18*portal);
   }
 }
 
@@ -306,12 +308,8 @@ export function renderStage(ctx,width,height,s) {
   if(s.world!==0) drawMathematics(ctx,api,project,s,scale);
   list.sort((a,b)=>b.z-a.z).forEach(x=>x.draw());
   const vignette=ctx.createRadialGradient(width*.5,plotY,Math.min(width,height)*.22,width*.5,plotY,Math.max(width,height)*.67);
-  vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,environment?'#02051080':'#020510b0');
+  vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,s.world===0?'#30282029':environment?'#02051080':'#020510b0');
   ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);
-  if(s.world===0 && s.board>.9){
-    ctx.fillStyle='#9edeff'+Math.round(ease((s.board-.9)*10)*180).toString(16).padStart(2,'0');
-    ctx.fillRect(0,0,width,height);
-  }
 }
 
 function drawMathematics(ctx,{line,poly,glow},project,s,scale) {

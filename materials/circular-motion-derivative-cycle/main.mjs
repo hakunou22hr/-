@@ -25,15 +25,15 @@ const environments=environmentNames.map((name,index)=>{
 });
 for(const seconds of [90,30]){
   const video=$('video'+seconds);
-  video.src=media(`circular-motion-${seconds}s.mp4?v=cinematic-v2`);
-  video.poster=media(`circular-motion-review/${seconds}s-${seconds===90?'17':'21'}.jpg?v=cinematic-v2`);
+  video.src=media(`circular-motion-${seconds}s.mp4?v=classroom-daylight-v3`);
+  video.poster=media(`circular-motion-review/${seconds}s-${seconds===90?'17':'21'}.jpg?v=classroom-daylight-v3`);
 }
 $('watch90').href=$('video90').src;
 $('download30').href=$('video30').src;
 document.querySelector('.actions a').addEventListener('click',()=>{$('video90').play().catch(()=>{});});
 for(const [second,label] of [[2,'教室'],[9,'天体観測施設'],[17,'青い軌跡'],[26,'微分装置と速度'],[38,'中心方向の加速度'],[49,'躍度'],[59,'成分の変換'],[70,'4層の円運動'],[81,'金色の衝撃波'],[85,'軌跡の融合'],[89,'教室への帰還']]){
   const link=document.createElement('a'), img=document.createElement('img');
-  link.href=media(`circular-motion-review/90s-${String(second).padStart(2,'0')}.jpg?v=cinematic-v2`);
+  link.href=media(`circular-motion-review/90s-${String(second).padStart(2,'0')}.jpg?v=classroom-daylight-v3`);
   img.src=link.href;img.loading='lazy';img.alt='';
   link.append(img,`${second}秒・${label}`);$('sceneGallery').append(link);
 }
