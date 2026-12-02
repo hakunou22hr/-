@@ -23,8 +23,32 @@ function words(c,str,x,y,size=23,color=ink,options={}) {
   c.font=`${options.bold?700:500} ${size}px "${options.math?'Noto Serif CJK JP':'Noto Sans CJK JP'}", serif`
   c.fillStyle=color;c.textAlign=options.align??'left';c.textBaseline='alphabetic'
   if(/[≦≧]/.test(str))writeDoubleBars(c,str,x,y,size,{center:options.align==='center'})
+  else if(str==='r = √k')radicalFormula(c,'r = ','k',x,y,size)
+  else if(str==='OH = 4/√5')radicalFormula(c,'OH = ','5',x,y,size,true)
   else c.fillText(str,x,y)
 }
+function radicalFormula(c,prefix,radicand,x,y,size,fraction=false) {
+  c.save()
+  c.textAlign='left'
+  c.fillText(prefix,x,y)
+  x+=c.measureText(prefix).width
+  if(fraction)c.font=`500 ${size*.78}px "Noto Serif CJK JP", serif`
+  const unit=fraction?size*.78:size
+  const width=unit*.59+c.measureText(radicand).width+unit*.11
+  if(fraction){
+    c.textAlign='center'
+    c.fillText('4',x+width/2,y-unit*.43)
+    line(c,[[x,y-unit*.21],[x+width,y-unit*.21]],c.fillStyle,1.5)
+    c.textAlign='left'
+    y+=unit*.79
+  }
+  c.fillText(radicand,x+unit*.57,y)
+  line(c,[[x+unit*.03,y-unit*.36],[x+unit*.13,y-unit*.41],
+    [x+unit*.27,y+unit*.01],[x+unit*.49,y-unit*.82],
+    [x+width,y-unit*.82]],c.fillStyle,Math.max(1.6,unit*.069))
+  c.restore()
+}
+
 function halo(c,x,y,r,color) {
   const g=c.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,color);g.addColorStop(1,'transparent')
@@ -234,6 +258,43 @@ function setScene(c,t,stage) {
   c.fillStyle=gradient;c.fillRect(0,0,594,720)
 }
 
+function explanationBackground(c,state,project) {
+  const {stage,time,radius,impact}=state
+  const [ox,oy]=project([0,0])
+  c.save()
+  c.beginPath();c.rect(466,0,814,650);c.clip()
+  c.globalCompositeOperation='screen'
+  const motion=stage===4?'#36d8dc':'#e09437'
+  const wash=c.createRadialGradient(ox,oy,8,ox,oy,525)
+  wash.addColorStop(0,motion+'37')
+  wash.addColorStop(.5,motion+'18')
+  wash.addColorStop(1,motion+'00')
+  c.fillStyle=wash;c.fillRect(450,0,830,650)
+  for(let i=0;i<34;i++){
+    const angle=i*tau/34+time*.055
+    const sweep=(rand(i+53)+time*(.12+rand(i+9)*.09))%1
+    const distance=(65+radius*17)+sweep**1.4*440
+    const length=8+sweep*72
+    const x=Math.cos(angle),y=Math.sin(angle)*.67
+    c.globalAlpha=Math.sin(Math.PI*sweep)*(.28+rand(i+16)*.35)
+    line(c,[[ox+x*distance,oy+y*distance],[ox+x*(distance+length),oy+y*(distance+length)]],i%4===0?'#ffe0a5':motion,1+rand(i+82)*1.6)
+  }
+  c.globalAlpha=1
+  if(impact){
+    const [x,y]=project(impact.contact.point)
+    const energy=Math.max(0,1-impact.age/1.1)
+    c.globalAlpha=energy*.8
+    halo(c,x,y,195+impact.age*195,impact.contact.color+'47')
+    for(let i=0;i<3;i++){
+      const spread=55+(impact.age+i*.13)*255
+      const wave=circle(spread,80).map(([a,b])=>[x+a,y+b*.65])
+      line(c,wave,impact.contact.color+'32',8-i)
+      line(c,wave,impact.contact.color+'76',1.5)
+    }
+  }
+  c.restore()
+}
+
 function outcome(c,t,state) {
   words(c,'数学Ⅱ / 領域と最大・最小',54,48,15,cyan,{bold:true})
   words(c,'辺に触れる。頂点に届く。',54,110,38,ink,{bold:true})
@@ -274,7 +335,7 @@ export function renderFilm(canvas,t,renderCorridor) {
     c.restore()
   }else if(opacity>0)drawCorridor(c,t,opacity)
   c.lineJoin='round';c.lineCap='round'
-  if(state.stage>=6){outcome(c,t,state);c.restore();return}
+  if(state.stage>=6){explanationBackground(c,state,([x,y])=>[650+x*75,366-y*75]);outcome(c,t,state);c.restore();return}
   const scene=scenes[state.stage]
   const swing=state.stage<3?mix(.9,.09,smooth((t-10)/24)):.085+.027*Math.sin(t*.22)
   function project([x,y],z=0) {
@@ -288,6 +349,7 @@ export function renderFilm(canvas,t,renderCorridor) {
     const [px,py]=project([x,y],z)
     return [mix(px,878+x*79-z*47,open),mix(py,350-y*79-z*23,open)]
   }
+  if(wideCircle)explanationBackground(c,state,circleProject)
   if(state.stage!==0) drawDiagram(c,{...state,project:wideCircle?circleProject:project,wideCircle,orbit:true,annotation:state.stage>=2})
   words(c,'数学Ⅱ / 領域と最大・最小',54,48,15,cyan,{bold:true})
   words(c,scene.title,54,state.stage===0?138:119,state.stage===0?49:39,ink,{bold:true})
