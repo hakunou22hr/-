@@ -1,3 +1,4 @@
+import { drawCorridor } from './corridor.mjs'
 import { bounds, clip, conditions, H, maxR, minR, vertices, mix, smooth } from './math.mjs'
 
 const gold='#ffdc8a', cyan='#65ecde', ink='#eef6f7', muted='#a4b5c4'
@@ -175,6 +176,7 @@ export function renderFilm(canvas,t) {
   const c=canvas.getContext('2d'),state=stateAt(t)
   c.save();c.scale(canvas.width/1280,canvas.height/720)
   setScene(c,t,state.stage)
+  drawCorridor(c,t,1-smooth((t-21)/4))
   c.lineJoin='round';c.lineCap='round'
   if(state.stage>=6){outcome(c,t,state);c.restore();return}
   const scene=scenes[state.stage]
@@ -184,21 +186,15 @@ export function renderFilm(canvas,t) {
     const depth=1+(Math.sin(swing)*x+z)*.077
     return [867+(Math.cos(swing)*x*110-z*82)/depth,352-(y*108+Math.sin(swing)*x*17+z*39)/depth]
   }
-  if(state.stage===0){
-    for(let i=0;i<3;i++){
-      const c0=project([1.52,1.49],i*.37)
-      halo(c,...c0,85-i*13,'#e5a34d45')
-      beam(c,circle(.68+i*.37,100).map(p=>project([p[0]+1.52,p[1]+1.49],i*.37)),i%2?cyan:gold,1.6)
-    }
-  }else drawDiagram(c,{...state,project,orbit:true,annotation:state.stage>=2})
+  if(state.stage!==0) drawDiagram(c,{...state,project,orbit:true,annotation:state.stage>=2})
   words(c,'数学Ⅱ / 領域と最大・最小',54,48,15,cyan,{bold:true})
-  words(c,scene.title,54,119,39,ink,{bold:true})
-  words(c,scene.lead,54,165,20,muted)
-  line(c,[[55,195],[435,195]],'#7799ae51')
+  words(c,scene.title,54,state.stage===0?138:119,state.stage===0?49:39,ink,{bold:true})
+  words(c,scene.lead,54,state.stage===0?184:165,20,muted)
+  line(c,[[55,state.stage===0?211:195],[435,state.stage===0?211:195]],'#7799ae51')
   const rows=state.stage===1?conditions.map(rule=>rule.text):scene.formula
   rows.forEach((r,i)=>{
     c.globalAlpha=state.stage===1?.26+.74*state.alpha[i]:1
-    words(c,r,56,260+i*62,31,state.stage===1?conditions[i].color:i===0?gold:ink,{math:true})
+    words(c,r,56,(state.stage===0?297:260)+i*62,state.stage===0?52:31,state.stage===1?conditions[i].color:i===0?gold:ink,{math:true})
     c.globalAlpha=1
   })
   if(state.stage===4&&t>=54){
