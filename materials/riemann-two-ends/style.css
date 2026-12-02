@@ -3,3 +3,7 @@
 .comparison{display:block;width:100%;height:auto;border:1px solid #24324a;border-radius:8px}
 
 .motion-review{margin:28px 0 36px}.motion-review h2{font-size:20px;font-weight:500}.motion-review p{color:#9aafc7;font-size:14px}.motion-review video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#020610;border:1px solid #29364b;border-radius:8px}
+
+#movie iframe{width:100%;height:100%;display:block;border:0}
+#movie{aspect-ratio:16/9;background:#02050c}
+#movie.portrait{aspect-ratio:9/16;max-width:420px;margin:auto}
