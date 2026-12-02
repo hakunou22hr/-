@@ -1,3 +1,4 @@
+import {paintEnvironment,paintOptics} from './environments.mjs';
 import {colors,derivative,trace,TAU,clamp,ease} from './math.mjs';
 
 const V = (x,y,z=0)=>[x,y,z];
@@ -13,55 +14,57 @@ const stars = Array.from({length:195},(_,i)=>V(32*Math.sin(i*918.13),25*Math.cos
 
 function classroom(d,s) {
   const {box,line,poly,glow} = d;
-  box(0,-2.56,1,15,.16,17,['#593f32','#45352d','#3a2b24']);
-  box(0,2.8,1,15,.2,17,['#b6a997','#73695e','#7d776c']);
-  box(0,.1,-2.9,15,5.5,.16,['#a29881','#655c4f','#7f7867']);
-  box(6.9,.1,3,.15,5.4,23,['#504e4d','#82746a','#595350']);
-  for(let i=0;i<5;i++){
-    const z=-.8+i*2.4;
-    poly([V(-6.7,-1.25,z),V(-6.7,-1.25,z+2.18),V(-6.7,2.55,z+2.18),V(-6.7,2.55,z)],i%2?'#b3d9e3':'#d7eced');
-    for(let j=0;j<3;j++) line([V(-6.66,-1.25+j*1.9,z),V(-6.66,-1.25+j*1.9,z+2.2)],'#7b9ca8',2);
-    line([V(-6.65,-1.3,z+1.08),V(-6.65,2.6,z+1.08)],'#637e8f',2);
-    poly([V(-6.65,.3,z),V(-6.65,.7,z+1.5),V(3,-2.45,z+4.5),V(.4,-2.45,z+2.0)],'#ffdfa017');
-  }
-  for(let i=0;i<11;i++){
-    const z=-2.3+i*1.28;
-    line([V(-6.75,-2.45,z),V(6.75,-2.45,z)],'#7c5943',.67,.63);
-  }
-  for(let i=0;i<23;i++) line([V(i*.61-6.7,-2.46,-3),V(i*.61-6.7,-2.46,16)],'#866249',.6);
-  box(0,.26,-2.68,8.35,3.18,.17,['#6d5544','#806f5c','#7b6952']);
-  box(0,.28,-2.55,8.11,2.95,.13,['#1e3b38','#273c38','#1b2a29']);
-  box(0,-1.22,-2.43,8.15,.08,.13,['#c3a583','#7b5c46','#966e51']);
-  for(let row=0;row<5;row++) for(const x of [-4.55,-2.33,2.33,4.55]){
-    const z=.45+row*2.13;
-    box(x,-.98,z,1.37,.12,.82,['#87603c','#b89465','#6e4b30']);
-    box(x,-1.13,z,1.26,.16,.71,['#594535','#806044','#4b3a31']);
-    for(const side of [-1,1]){
-      box(x+side*.55,-1.8,z,.07,1.38,.64,['#414b4e','#6a7071','#494d4b']);
-      box(x+side*.33,-2.12,z+.82,.06,.72,.51,['#414b4e','#6a7071','#494d4b']);
+  if(!s.environments?.[0]) {
+    box(0,-2.56,1,15,.16,17,['#593f32','#45352d','#3a2b24']);
+    box(0,2.8,1,15,.2,17,['#b6a997','#73695e','#7d776c']);
+    box(0,.1,-2.9,15,5.5,.16,['#a29881','#655c4f','#7f7867']);
+    box(6.9,.1,3,.15,5.4,23,['#504e4d','#82746a','#595350']);
+    for(let i=0;i<5;i++){
+      const z=-.8+i*2.4;
+      poly([V(-6.7,-1.25,z),V(-6.7,-1.25,z+2.18),V(-6.7,2.55,z+2.18),V(-6.7,2.55,z)],i%2?'#b3d9e3':'#d7eced');
+      for(let j=0;j<3;j++) line([V(-6.66,-1.25+j*1.9,z),V(-6.66,-1.25+j*1.9,z+2.2)],'#7b9ca8',2);
+      line([V(-6.65,-1.3,z+1.08),V(-6.65,2.6,z+1.08)],'#637e8f',2);
+      poly([V(-6.65,.3,z),V(-6.65,.7,z+1.5),V(3,-2.45,z+4.5),V(.4,-2.45,z+2.0)],'#ffdfa017');
     }
-    box(x,-1.75,z+.82,.79,.08,.52,['#754b34','#a87650','#573c2d']);
-    box(x,-1.26,z+1.1,.79,.46,.08,['#85604b','#aa7f59','#6c5144']);
-    if((row+Math.round(x))%3===0) box(x+.18,-.895,z,.42,.035,.29,['#d1c4a0','#f1dfae','#a0a288']);
-  }
-  // Seated figures face the board, with a teacher beside the unit circle.
-  for(let row=0;row<4;row++) for(const x of [-4.52,-2.32,2.32,4.52]){
-    if((row*3+Math.round(x))%5===0) continue;
-    const z=1.32+row*2.13, sway=.04*Math.sin(s.seconds*.8+x*2+row);
-    const navy=row%2?'#273648':'#23323f';
-    box(x+sway,-1.23,z,.55,.84,.34,[navy,'#445363','#172936']);
-    const h=.28+.035*Math.sin(row+x);
-    poly([V(x-.15,-.78,z+.15),V(x-.198,-.64,z+.11),V(x-.16,-.51+h*.3,z+.09),V(x+.13,-.51+h*.3,z+.10),V(x+.195,-.64,z+.09),V(x+.14,-.78,z+.15)],'#251f20');
-    box(x,-.82,z,.13,.15,.18,['#b58c72','#cda58a','#866b59']);
-  }
-  box(-2.55,-1.82,-1.97,.54,1.13,.32,['#37414c','#4d5560','#252c39']);
-  box(-2.55,-.85,-1.97,.64,.89,.36,['#554c55','#71636c','#453f4d']);
-  box(-2.54,-.23,-1.94,.28,.34,.27,['#b1846f','#cb9f82','#896653']);
-  box(-2.55,-.06,-1.98,.31,.14,.29,['#33282a','#493436','#211c23']);
-  line([V(-2.24,-.55,-1.8),V(-1.86,-.73,-1.84),V(-1.65,-.46,-1.98)],'#71636c',15,.99);
-  for(let z=-.5;z<12;z+=3.1) {
-    box(0,2.66,z,3.05,.075,.26,['#adb1a4','#e3d7c2','#797a78']);
-    line([V(-1.42,2.61,z),V(1.42,2.61,z)],'#ffeac5',1);
+    for(let i=0;i<11;i++){
+      const z=-2.3+i*1.28;
+      line([V(-6.75,-2.45,z),V(6.75,-2.45,z)],'#7c5943',.67,.63);
+    }
+    for(let i=0;i<23;i++) line([V(i*.61-6.7,-2.46,-3),V(i*.61-6.7,-2.46,16)],'#866249',.6);
+    box(0,.26,-2.68,8.35,3.18,.17,['#6d5544','#806f5c','#7b6952']);
+    box(0,.28,-2.55,8.11,2.95,.13,['#1e3b38','#273c38','#1b2a29']);
+    box(0,-1.22,-2.43,8.15,.08,.13,['#c3a583','#7b5c46','#966e51']);
+    for(let row=0;row<5;row++) for(const x of [-4.55,-2.33,2.33,4.55]){
+      const z=.45+row*2.13;
+      box(x,-.98,z,1.37,.12,.82,['#87603c','#b89465','#6e4b30']);
+      box(x,-1.13,z,1.26,.16,.71,['#594535','#806044','#4b3a31']);
+      for(const side of [-1,1]){
+        box(x+side*.55,-1.8,z,.07,1.38,.64,['#414b4e','#6a7071','#494d4b']);
+        box(x+side*.33,-2.12,z+.82,.06,.72,.51,['#414b4e','#6a7071','#494d4b']);
+      }
+      box(x,-1.75,z+.82,.79,.08,.52,['#754b34','#a87650','#573c2d']);
+      box(x,-1.26,z+1.1,.79,.46,.08,['#85604b','#aa7f59','#6c5144']);
+      if((row+Math.round(x))%3===0) box(x+.18,-.895,z,.42,.035,.29,['#d1c4a0','#f1dfae','#a0a288']);
+    }
+    // Seated figures face the board, with a teacher beside the unit circle.
+    for(let row=0;row<4;row++) for(const x of [-4.52,-2.32,2.32,4.52]){
+      if((row*3+Math.round(x))%5===0) continue;
+      const z=1.32+row*2.13, sway=.04*Math.sin(s.seconds*.8+x*2+row);
+      const navy=row%2?'#273648':'#23323f';
+      box(x+sway,-1.23,z,.55,.84,.34,[navy,'#445363','#172936']);
+      const h=.28+.035*Math.sin(row+x);
+      poly([V(x-.15,-.78,z+.15),V(x-.198,-.64,z+.11),V(x-.16,-.51+h*.3,z+.09),V(x+.13,-.51+h*.3,z+.10),V(x+.195,-.64,z+.09),V(x+.14,-.78,z+.15)],'#251f20');
+      box(x,-.82,z,.13,.15,.18,['#b58c72','#cda58a','#866b59']);
+    }
+    box(-2.55,-1.82,-1.97,.54,1.13,.32,['#37414c','#4d5560','#252c39']);
+    box(-2.55,-.85,-1.97,.64,.89,.36,['#554c55','#71636c','#453f4d']);
+    box(-2.54,-.23,-1.94,.28,.34,.27,['#b1846f','#cb9f82','#896653']);
+    box(-2.55,-.06,-1.98,.31,.14,.29,['#33282a','#493436','#211c23']);
+    line([V(-2.24,-.55,-1.8),V(-1.86,-.73,-1.84),V(-1.65,-.46,-1.98)],'#71636c',15,.99);
+    for(let z=-.5;z<12;z+=3.1) {
+      box(0,2.66,z,3.05,.075,.26,['#adb1a4','#e3d7c2','#797a78']);
+      line([V(-1.42,2.61,z),V(1.42,2.61,z)],'#ffeac5',1);
+    }
   }
   const z=-2.46+Math.pow(s.board,5)*2;
   const points=ring(1+s.board*.25,z).map(([x,y,p])=>V(x,y+.28,p));
@@ -103,21 +106,30 @@ function observatory(d,s) {
 function gyroscope(d,s) {
   const {box,line,poly,glow} = d;
   const turn = (s.n-1+s.rotation)*Math.PI/2*Math.sign(s.omega);
-  box(0,-3.7,-1,13,.22,20,['#17212d','#30414e','#1b2833']);
-  for(let i=-6;i<=6;i++) {
-    line([V(i,-3.57,-10),V(i,-3.57,8)],'#51677b',1,.45);
-    box(i,-.12,-6,.53,7.5,.56,['#263441','#43586b','#25303c']);
-    if(i%2===0) line([V(i,-3,-5.68),V(i,3.25,-5.68)],'#a4bdce',1,.62);
-  }
-  for(const x of [-3.85,3.85]) {
-    box(x,-2.13,-.32,.74,3.0,1.1,['#3e4953','#71808a','#1e2c3a']);
-    box(x,-.05,0,1.64,.51,.76,['#6a5b40','#b29c71','#494839']);
+  const textured=Boolean(s.environments?.[s.world]);
+  if(!textured){
+    box(0,-3.7,-1,13,.22,20,['#17212d','#30414e','#1b2833']);
+    for(let i=-6;i<=6;i++) {
+      line([V(i,-3.57,-10),V(i,-3.57,8)],'#51677b',1,.45);
+      box(i,-.12,-6,.53,7.5,.56,['#263441','#43586b','#25303c']);
+      if(i%2===0) line([V(i,-3,-5.68),V(i,3.25,-5.68)],'#a4bdce',1,.62);
+    }
+    for(const x of [-3.85,3.85]) {
+      box(x,-2.13,-.32,.74,3.0,1.1,['#3e4953','#71808a','#1e2c3a']);
+      box(x,-.05,0,1.64,.51,.76,['#6a5b40','#b29c71','#494839']);
+    }
   }
   for(let k=0;k<44;k++){
     const a=k*TAU/44+turn;
     const z=.16*Math.sin(a*2);
     const edge = [polar(2.56,a,z),polar(2.94,a,z+.04),polar(2.94,a+.127,z+.04),polar(2.56,a+.127,z)];
-    poly(edge,k%3===0?'#a89572':k%2?'#5d7182':'#3b505f');
+    const metal=k%3===0?'#a89572':k%2?'#5d7182':'#3b505f';
+    poly(edge,textured?metal+'65':metal);
+    if(textured){
+      line([edge[0],edge[3]],'#c5e6ff',1,.34);
+      line([edge[1],edge[2]],k%3?'#8f9bae':'#fbc187',1.3,.6);
+      if(k%3===0) glow(polar(2.82,a+.06,z),.068,'#ffdb99',.64);
+    }
     poly([edge[1],polar(3.11,a+.035,z-.14),polar(3.11,a+.105,z-.14),edge[2]],'#34475b');
     if(k%4===0) line([polar(2.6,a+.019,z+.08),polar(2.87,a+.019,z+.1)],k%11===0?'#fff0a9':'#75b6dc',2);
   }
@@ -129,14 +141,15 @@ function gyroscope(d,s) {
   for(let i=-4;i<10;i++) line([V(-6,-3.55,i),V(6,-3.55,i)],'#4c6475',1,.45);
   line(ring(2.52,-.23),'#91aabd',1.2,.8);
   const gimbal=ring(3.35,-.45).map(([x,y,z])=>[x*.91,y*.76,z+.44*x+.22*y]);
-  line(gimbal,'#899b93',7,.55); line(gimbal,'#e1b977',1,.8);
+  line(gimbal,'#899b93',textured?2:7,textured?.28:.55); line(gimbal,'#e1b977',1,.65);
   if(s.rotation>.93) glow(polar(2.75,turn,.22),.78,colors[4]);
 }
 
 function energy(d,s) {
   const {line,poly,glow} = d;
   const color=colors[s.n%4];
-  for(let j=0;j<7;j++){
+  const textured=Boolean(s.environments?.[s.world]);
+  if(!textured) for(let j=0;j<7;j++){
     const z=-8+j*1.62, r=4.1+.16*j;
     for(let k=0;k<22;k++){
       const a=k*TAU/22;
@@ -156,7 +169,7 @@ function energy(d,s) {
   const angle=(s.n-1+s.rotation)*Math.PI/2;
   for(let i=0;i<18;i++){
     const a=angle+i*TAU/18;
-    poly([polar(2.62,a,-.78),polar(2.9,a,-1),polar(2.88,a+.22,-1),polar(2.62,a+.18,-.78)],i%3===0?'#8b7980':'#514450');
+    poly([polar(2.62,a,-.78),polar(2.9,a,-1),polar(2.88,a+.22,-1),polar(2.62,a+.18,-.78)],i%3===0?'#8b798075':'#51445042');
     if(i%3===0) line([polar(2.64,a,-.76),polar(2.83,a+.12,-.86)],color,2,.65);
   }
   if(s.n===3 && s.physical>.15){
@@ -166,7 +179,7 @@ function energy(d,s) {
 
 function layeredHall(d,s) {
   const {box,line,poly,glow} = d;
-  for(let i=0;i<18;i++){
+  if(!s.environments?.[s.world]) for(let i=0;i<18;i++){
     const a=i*TAU/18, p=polar(5.55,a,-3.65);
     box(...p,.23,.29,10.5,['#243c45','#385360','#152c38']);
     line([V(p[0],p[1],-8.2),V(p[0],p[1],2.0)],i%3?'#417182':'#88bacc',i%3?1:2,.5);
@@ -182,7 +195,8 @@ function layeredHall(d,s) {
 function reunion(d,s) {
   const {line,poly,glow} = d;
   for(const [i,p] of stars.entries()) glow(p,i%12===0?.18:.04,i%4?'#d8c4ff':'#ffd999',.66);
-  for(let k=0;k<12;k++){
+  const textured=Boolean(s.environments?.[s.world]);
+  if(!textured) for(let k=0;k<12;k++){
     const a=k*TAU/12+s.seconds*.037;
     const color=s.fusion>.86?'#a8824b':['#443961','#3b6477','#785476'][k%3];
     poly([polar(3.38,a,-1),polar(8.4,a-.16,-3.5),polar(6.34,a+.36,-4.3),polar(4.06,a+.29,-1.45)],color);
@@ -195,6 +209,21 @@ function reunion(d,s) {
     }
   }
   glow(V(0,0,-2.5),4.3,'#7956af',.57);
+  const precursor=ease((s.u-.23)*2.23);
+  if(textured && precursor>0){
+    for(let k=0;k<10;k++){
+      const a=k*TAU/10+s.seconds*.22;
+      const arc=Array.from({length:31},(_,i)=>{
+        const u=i/30;
+        return polar(2.04+u*3.7*precursor,a+u*1.92,-.28-u*2);
+      });
+      line(arc,k%3===0?'#91fcfc':'#ffba67',k%3===0?1:1.8,.28+precursor*.42);
+      if(k%2===0) glow(arc[Math.floor(precursor*26)],.16,'#ffcf7a',.75);
+    }
+    const wave=1.8+precursor*2.8;
+    line(ring(wave,-.07,0,TAU,96),'#ffca70',14,.16*precursor);
+    line(ring(wave,-.06,0,TAU,96),'#ffe0a7',2.1,.62*precursor);
+  }
   const impact=ease((s.fusion-.58)*2.55);
   if(impact>0){
     glow(V(0,0,-.4),2.9+impact*4,colors[4],.86-impact*.43);
@@ -213,7 +242,7 @@ function camera(s) {
   if(s.world===4 || s.world===5) {
     const p=s.world===4?u:s.fusion;
     if(s.portrait) return {eye:V(mix(2.3,-2.1,ease(p)),-8.7,mix(5.8,7.0,p)),target:V(0,0,0)};
-    return {eye:V(mix(7.5,-6.5,ease(p)),mix(-8.2,-6.3,p),mix(6.6,8.8,p)+(s.portrait?3:0)),target:V(0,0,mix(-2.4,0,s.fusion||0))};
+    return {eye:V(mix(4.2,-4.2,ease(p)),mix(-9.1,-7.5,p),mix(6.5,8.3,p)),target:V(0,0,mix(-.5,0,s.fusion||0))};
   }
   if(s.world===1) return {eye:V(2.6*Math.cos(1.7*u)-1.4,1.9*(1-u),mix(5.3,7.7,ease(u))+(s.portrait?2:0)),target:V(0,0,0)};
   if(s.world===3) return {eye:V(2.25*Math.sin(s.t*.7),.95*Math.cos(s.t*.7),6.1+(s.portrait?2.3:0)),target:V(0,0,-.15)};
@@ -221,6 +250,7 @@ function camera(s) {
 }
 
 export function renderStage(ctx,width,height,s) {
+  const environment=!s.flat && !s.low ? s.environments?.[s.world] : null;
   const scale=Math.min(width,height)/900;
   const {eye,target}=camera(s);
   const forward=unit(sub(target,eye));
@@ -265,14 +295,18 @@ export function renderStage(ctx,width,height,s) {
   const base=ctx.createRadialGradient(width*.48,plotY,0,width*.48,plotY,Math.max(width,height)*.69);
   base.addColorStop(0,palette[s.world]);base.addColorStop(1,s.world===0?'#100e11':'#04070f');
   ctx.fillStyle=base;ctx.fillRect(0,0,width,height);
+  if(environment) paintEnvironment(ctx,environment,width,height,s,eye);
   const api={box,line,poly,glow};
   if(!s.flat && !s.low) worlds[s.world](api,s);
+  if(environment && s.world!==0) ctx.globalCompositeOperation='screen';
   list.sort((a,b)=>b.z-a.z).forEach(x=>x.draw());
+  ctx.globalCompositeOperation='source-over';
   list.length=0;
+  if(environment) paintOptics(ctx,width,height,s);
   if(s.world!==0) drawMathematics(ctx,api,project,s,scale);
   list.sort((a,b)=>b.z-a.z).forEach(x=>x.draw());
   const vignette=ctx.createRadialGradient(width*.5,plotY,Math.min(width,height)*.22,width*.5,plotY,Math.max(width,height)*.67);
-  vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#020510b0');
+  vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,environment?'#02051080':'#020510b0');
   ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);
   if(s.world===0 && s.board>.9){
     ctx.fillStyle='#9edeff'+Math.round(ease((s.board-.9)*10)*180).toString(16).padStart(2,'0');
@@ -284,7 +318,7 @@ function drawMathematics(ctx,{line,poly,glow},project,s,scale) {
   const {R,omega,t,n,rotation,physical}=s;
   const maxVector=Math.max(R,...[...new Set([...s.selected,...(s.traceOrders||[])])].map(j=>derivative(t,j,R,omega).magnitude),rotation<1&&n>0?derivative(t,n-1,R,omega).magnitude:0);
   const k=1.95/Math.max(1,maxVector*(physical>.1?1.38:1));
-  const zs=j=>s.layers?(1.5-Math.min(j,3))*(s.portrait?2.35:1.18)*(1-(s.fusion||0)):0;
+  const zs=j=>s.layers?(1.5-Math.min(j,3))*(s.portrait?2.35:s.environments?.[s.world]&&!s.camera?1.58:1.18)*(1-(s.fusion||0)):0;
   const pos=derivative(t,0,R,omega);
   const labels=[];
   function label(text,p,color='#eff4ff') { labels.push([text,p,color]); }
@@ -296,7 +330,11 @@ function drawMathematics(ctx,{line,poly,glow},project,s,scale) {
     const a=Math.atan2(delta[1],delta[0]), d=Math.min(.24,len*.36);
     const [x,y,z]=to;
     poly([to,V(x-d*Math.cos(a-.4),y-d*Math.sin(a-.4),z),V(x-d*Math.cos(a+.4),y-d*Math.sin(a+.4),z)],color);
-    glow(to,.25,color,alpha);
+    if(s.environments?.[s.world] && !s.flat && !s.low){
+      line([from,to],'#effbff',.82,alpha*.86);
+      glow(to,.43,color,alpha*.75);
+      glow(to,.058,'#ffffff',alpha*.84);
+    }else glow(to,.25,color,alpha);
   }
   const axes=s.layers && (s.fusion||0)<.97 ? [0,1,2,3] : [0];
   for(const j of axes){

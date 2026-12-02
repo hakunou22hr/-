@@ -27,8 +27,8 @@ function math(ctx,text,x,y,size,color,align='center'){
   ctx.textAlign='start';
 }
 
-export function drawFilm(ctx,w,h,seconds,portrait){
-  const s=frame(seconds,portrait);
+export function drawFilm(ctx,w,h,seconds,portrait,environments){
+  const s={...frame(seconds,portrait),environments};
   renderStage(ctx,w,h,s);
   if(s.world===0) return;
   const k=Math.min(w,h)/1080;

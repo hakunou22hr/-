@@ -1,6 +1,7 @@
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import {renderStage} from './stage.mjs';
+import {environmentNames} from './environments.mjs';
 import {colors,names,terms,TAU,derivative,clamp,ease} from './math.mjs';
 
 const $ = id => document.getElementById(id);
@@ -15,17 +16,24 @@ const newState=()=>({ t:0,n:0,playing:false,R:1,omega:1,view:'orbit',physical:0,
 let state=newState(),last=performance.now(), dirty=true, formulas='', pointer=null;
 
 function media(name){return new URL(`../../media/${name}`,location.href).href;}
+const environments=environmentNames.map((name,index)=>{
+  if(![2,3,4].includes(index)) return null;
+  const image=new Image();
+  image.addEventListener('load',()=>{environments[index]=image;dirty=true;},{once:true});
+  image.src=media(`circular-motion-environments/${name}.jpg`);
+  return null;
+});
 for(const seconds of [90,30]){
   const video=$('video'+seconds);
-  video.src=media(`circular-motion-${seconds}s.mp4`);
-  video.poster=media(`circular-motion-review/${seconds}s-${seconds===90?'17':'21'}.jpg`);
+  video.src=media(`circular-motion-${seconds}s.mp4?v=cinematic-v2`);
+  video.poster=media(`circular-motion-review/${seconds}s-${seconds===90?'17':'21'}.jpg?v=cinematic-v2`);
 }
 $('watch90').href=$('video90').src;
 $('download30').href=$('video30').src;
 document.querySelector('.actions a').addEventListener('click',()=>{$('video90').play().catch(()=>{});});
 for(const [second,label] of [[2,'教室'],[9,'天体観測施設'],[17,'青い軌跡'],[26,'微分装置と速度'],[38,'中心方向の加速度'],[49,'躍度'],[59,'成分の変換'],[70,'4層の円運動'],[81,'金色の衝撃波'],[85,'軌跡の融合'],[89,'教室への帰還']]){
   const link=document.createElement('a'), img=document.createElement('img');
-  link.href=media(`circular-motion-review/90s-${String(second).padStart(2,'0')}.jpg`);
+  link.href=media(`circular-motion-review/90s-${String(second).padStart(2,'0')}.jpg?v=cinematic-v2`);
   img.src=link.href;img.loading='lazy';img.alt='';
   link.append(img,`${second}秒・${label}`);$('sceneGallery').append(link);
 }
@@ -283,7 +291,7 @@ function loop(now){
   const starts={}, ends={};
   for(const [order,entry] of state.history){starts[order]=entry.start;ends[order]=entry.end;}
   renderStage(ctx,w,h,{seconds:now/1000,u:.2,world:layered?4:physical>.1?3:2,n,t,R,omega,rotation,
-    physical,starts,ends,layers:layered,fusion:1-layerMix,flat:dimension===2,low,overlap:view==='overlap',
+    physical,starts,ends,environments,layers:layered,fusion:1-layerMix,flat:dimension===2,low,overlap:view==='overlap',
     camera:{eye,target:[0,0,0]}, selected:orders,
     traceOrders:view==='overlap'?[0,1,2,3]:[...state.history.keys()],
     visibleTrace:$('trails').checked&&physical<.01, rightAngle:now<state.angleUntil});
