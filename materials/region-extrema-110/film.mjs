@@ -43,22 +43,27 @@ function luminousCircle(c,project,radius,time,growing){
   const alpha=c.globalAlpha
   if(growing){
     const trail=circle(Math.max(.014,radius-.065)).map(p=>project(p))
-    c.globalAlpha=alpha*.28
-    line(c,trail,'#ffae50',1.6)
+    c.globalAlpha=alpha*.55
+    line(c,trail,'#ff921c',2.1)
   }
   for(const [width,opacity,color] of [
-    [100,.022,'#e67a21'],[75,.031,'#ff9230'],[54,.055,'#ffa537'],
-    [37,.087,'#ffad3c'],[25,.13,'#ffb84a'],[16,.22,'#ffc04b'],
-    [10,.39,'#ffd163'],[6,.76,'#ffdd80'],[3.7,1,'#fff4c0'],
+    [108,.038,'#ff6318'],[75,.064,'#ff7814'],[53,.10,'#ff8515'],
+    [36,.16,'#ff9514'],[24,.22,'#ffad14'],[16,.26,'#ffb723'],
   ]){
     c.globalAlpha=alpha*opacity
     line(c,rim,color,width)
   }
+  c.globalCompositeOperation='source-over'
+  c.globalAlpha=alpha*.9
+  line(c,rim,'#ff9c16',10)
   c.globalAlpha=alpha
+  line(c,rim,'#ffcf36',6.3)
+  line(c,rim,'#fff2a7',2.4)
+  c.globalCompositeOperation='screen'
   for(let i=0;i<3;i++){
     const phase=time*1.6+i*tau/3
     const spark=project([radius*Math.cos(phase),radius*Math.sin(phase)])
-    halo(c,...spark,42,'#ffb93d82')
+    halo(c,...spark,48,'#ff951da6')
     point(c,spark,'#fff4c5',2.7)
   }
   c.restore()
@@ -70,14 +75,14 @@ function contactBurst(c,project,contact,age){
   c.save()
   c.globalCompositeOperation='screen'
   c.globalAlpha*=strength
-  halo(c,...spot,108+age*45,'#ffb139bd')
-  halo(c,...spot,76+age*32,contact.color+'c4')
-  halo(c,...spot,41,'#ffe894ee')
+  halo(c,...spot,108+age*45,'#ff951a91')
+  halo(c,...spot,86+age*32,contact.color+'ed')
+  halo(c,...spot,31,'#ffd95cc9')
   for(let i=0;i<2;i++){
     const r=10+i*16+age*(50+i*14)
     const ring=circle(r,72).map(([x,y])=>[spot[0]+x,spot[1]+y])
-    line(c,ring,contact.color+'50',9-i*2)
-    line(c,ring,contact.color+'cd',2.2-i*.5)
+    line(c,ring,contact.color+'78',11-i*2)
+    line(c,ring,contact.color,2.8-i*.5)
   }
   for(let i=0;i<18;i++){
     const a=i*tau/18,dx=Math.cos(a),dy=Math.sin(a)
@@ -113,9 +118,9 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
     const [a,b,d]=path
     const [cx,cy]=[(a[0]+b[0]+d[0])/3,(a[1]+b[1]+d[1])/3]
     const glow=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(1,...path.map(([x,y])=>Math.hypot(x-cx,y-cy))))
-    glow.addColorStop(0,'#e8a13eab')
-    glow.addColorStop(1,'#a9632078')
-    line(c,path,'#ffdc85',2.35,glow)
+    glow.addColorStop(0,'#ffb326c2')
+    glow.addColorStop(1,'#ce781d91')
+    line(c,path,'#ffd05a',2.35,glow)
     if(annotation)path.forEach(([x,y],i)=>{
       halo(c,x,y,27,'#ffbd55a0')
       point(c,[x,y],'#fff2b1',4.2)
@@ -134,7 +139,7 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
     if(active.every(Boolean)){
       for(const q of circleEdgePoints(radius)){
         const crossing=projectAt(q)
-        halo(c,...crossing,37,'#ffb83bbd')
+        halo(c,...crossing,42,'#ffa918dd')
         point(c,crossing,'#fff4b9',4.1)
       }
       if(impact)contactBurst(c,projectAt,impact.contact,impact.age)
