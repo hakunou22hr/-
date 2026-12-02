@@ -1,0 +1,8 @@
+{
+  "id": "circular-motion-derivative-cycle",
+  "name": "等速円運動と微分 ― 90°回転の連鎖",
+  "subject": "数学Ⅲ",
+  "unit": "微分法とその応用・物理",
+  "description": "4回の微分を映画と立体実験で追い、円運動の位置・速度・加速度・躍度を比べる。",
+  "revision": "circular-cinema-v1"
+}

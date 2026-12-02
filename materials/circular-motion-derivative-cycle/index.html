@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080f1b">
+  <title>等速円運動と微分 ― 90°回転の連鎖</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top"><div class="wrap bar">
+    <a class="library" href="../../">‹ 教材ライブラリ</a>
+    <nav aria-label="教材内の移動"><a href="#film90">90秒映画</a><a href="#film30">30秒リール</a><a href="#lab">実験</a></nav>
+  </div></header>
+  <main class="wrap">
+    <header class="intro">
+      <p class="eyebrow">数学Ⅲ <span>／</span> 物理</p>
+      <h1>等速円運動と微分<br><em>90°回転の連鎖</em></h1>
+      <p>同じ時刻にそろえて比べると、微分するたびにベクトルが90°回転する。<br class="wide">映画でその連鎖を追い、実験で回転と軌跡を確かめよう。</p>
+      <div class="actions"><a class="button primary" href="#film90">▶ 90秒映画版を再生</a><a class="button" href="#lab">インタラクティブ教材を開く ↗</a></div>
+    </header>
+    <section class="films" aria-label="映像">
+      <article id="film90" class="panel film main-film">
+        <video id="video90" controls playsinline preload="metadata" aria-label="90秒映画版"></video>
+        <div class="film-details"><div><h2>90秒映画版</h2><p>横型・授業用</p></div><a id="watch90" class="text-link" href="#film90">MP4 ↗</a></div>
+      </article>
+      <article id="film30" class="panel film short-film">
+        <video id="video30" controls playsinline preload="metadata" aria-label="30秒Instagram版"></video>
+        <div class="film-details"><div><h2>30秒リール</h2><p>縦型・Instagram用</p></div><a id="download30" class="text-link" download="circular-motion-30s.mp4">MP4 ↓</a></div>
+      </article>
+    </section>
+    <section id="lab">
+      <div class="section-head">
+        <p class="eyebrow">インタラクティブ教材</p>
+        <h2>90°回転のバトンリレー</h2>
+        <p>微分の間は時刻 <i>t</i> が固定されます。時刻を戻すと、描いた軌跡も巻き戻ります。</p>
+      </div>
+      <nav class="lab-nav" aria-label="実験の切り替え">
+        <button data-preset="relay" aria-pressed="true">微分のバトンリレー</button>
+        <button data-preset="layers" aria-pressed="false">4層の円運動</button>
+        <button data-preset="physics" aria-pressed="false">位置・速度・加速度の比較</button>
+        <button data-preset="parameters" aria-pressed="false">半径・角速度の変更</button>
+        <a class="button" href="#advanced">回転行列</a>
+      </nav>
+      <div class="experiment">
+        <div class="panel stage">
+          <div class="stage-top"><span id="worldName">微分装置</span><span id="clock">t = 0.00 s</span></div>
+          <div class="plot-wrap">
+            <canvas id="plot" aria-label="円運動と微分ベクトルの図"></canvas>
+            <div id="termPanels" aria-hidden="true" hidden><span></span><span></span></div>
+          </div>
+          <div class="readout"><span id="status" role="status"></span><div id="formula"></div><div id="components"></div></div>
+          <div id="legend" class="legend"></div>
+        </div>
+        <div class="panel controls">
+          <div class="control-group">
+            <h3>微分と時間</h3>
+            <div class="button-row"><button id="back">1回戻す</button><button id="differentiate" class="primary">微分する →</button></div>
+            <label for="order">微分回数 <output id="orderValue">0</output></label><input id="order" type="range" min="0" max="12" value="0">
+            <label for="time">時間 t <output id="timeValue">0.00 s</output></label><input id="time" type="range" min="0" max="20" step=".01" value="0">
+            <div class="button-row"><button id="play">自動円運動</button><label for="speed" class="inline">再生速度 <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
+          </div>
+          <details class="control-group" open id="drawing">
+            <summary>ベクトルと軌跡</summary>
+            <fieldset class="choices" id="vectors"><legend>表示するベクトル</legend>
+              <label><input type="checkbox" data-vector="0"> 位置</label><label><input type="checkbox" data-vector="1"> 速度</label>
+              <label><input type="checkbox" data-vector="2"> 加速度</label><label><input type="checkbox" data-vector="3"> 躍度</label>
+              <label><input type="checkbox" id="all"> 4種類同時</label>
+            </fieldset>
+            <label for="view">配置 <select id="view"><option value="orbit">比較・微分装置</option><option value="layers">4層立体表示</option><option value="overlap">軌跡を重ねる</option></select></label>
+            <label for="origin">矢印の始点 <select id="origin"><option value="0">原点 O</option><option value="1">点 P（物理モード）</option></select></label>
+            <div class="button-row"><label class="inline"><input id="trails" type="checkbox" checked> 軌跡を表示</label><button id="clear">軌跡を消去</button></div>
+          </details>
+          <details class="control-group" id="parameters">
+            <summary>半径・角速度</summary>
+            <label for="radius">半径 R <output id="radiusValue">1</output></label><input id="radius" type="range" min=".25" max="3" value="1" step=".05">
+            <label for="omega">角速度の絶対値 <output id="omegaValue">1 rad/s</output></label><input id="omega" type="range" min="0" max="2" value="1" step=".05">
+            <label for="direction">回転方向 <select id="direction"><option value="1">左回り</option><option value="-1">右回り</option></select></label>
+            <div id="sampleSpeeds" class="button-row"><button data-omega="2">ω = 2</button><button data-omega=".5">ω = 0.5</button><button data-omega="-1">ω = −1</button><button data-omega="0">ω = 0</button></div>
+          </details>
+          <details class="control-group">
+            <summary>カメラ・描画品質</summary>
+            <label for="dimension">表示 <select id="dimension"><option value="3">3D</option><option value="2">2D</option></select></label>
+            <label for="quality">描画品質 <select id="quality"><option value="high">標準</option><option value="low">軽量</option></select></label>
+            <label for="azimuth">カメラの回転 <output id="azimuthValue">0°</output></label><input id="azimuth" type="range" min="-50" max="50" value="0">
+            <label for="zoom">拡大・縮小</label><input id="zoom" type="range" min=".65" max="1.75" value="1" step=".01">
+            <p>3Dでは図を指やマウスでドラッグしても回転できます。</p>
+          </details>
+          <div class="control-group"><button id="reset">実験をリセット</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="advanced" class="panel advanced">
+      <div><p class="eyebrow">発展学習</p><h2>回転行列で考える</h2><p>共通の描画尺度で成分の数値を比べます。位置、速度、加速度、躍度の物理的な単位はそれぞれ異なります。</p><a class="text-link" href="#lab">実験で微分する ↑</a></div>
+      <div>
+        <div data-math="J=\begin{pmatrix}0&-1\\1&0\end{pmatrix},\quad J\binom{x}{y}=\binom{-y}{x}"></div>
+        <div data-math="J^2=-I,\quad J^3=-J,\quad J^4=I"></div>
+        <div data-math="\vec r^{(n)}(t)=R\omega^n\binom{\cos(\omega t+n\pi/2)}{\sin(\omega t+n\pi/2)}"></div>
+        <div data-math="\lvert\vec r^{(n)}(t)\rvert=R\lvert\omega\rvert^n,\quad \vec r^{(4)}(t)=\omega^4\vec r(t)"></div>
+        <p id="matrixReadout"></p>
+      </div>
+    </section>
+    <details id="scenes" class="panel scene-review">
+      <summary>90秒映画版のシーン画像</summary>
+      <div id="sceneGallery"></div>
+    </details>
+  </main>
+  <script type="module" src="./main.mjs"></script>
+</body>
+</html>
