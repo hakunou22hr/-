@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { bounds, clip, conditions, far, H, inside, max, maxR, min, minR, value, vertices } from './math.mjs'
+import { bounds, clip, conditions, far, H, inside, max, maxR, min, minR, value, vertices, circleMilestones, circleEdgePoints } from './math.mjs'
 import { stateAt } from './film.mjs'
 import { writeDoubleBars } from './inequalities.mjs'
 
@@ -33,3 +33,13 @@ for(const symbol of ['≧','≦']){
   assert(horizontal[1]-horizontal[0]>4)
 }
 console.log('Feasible region, extrema and cue points verified.')
+
+assert.deepEqual(circleMilestones.map(item=>item.key),['H','B','A','C'])
+assert.equal(circleEdgePoints(minR-.01).length,0)
+for(const [index,time] of [54,64.6,67.5,71].entries()){
+  const event=stateAt(time)
+  const contact=circleMilestones[index]
+  assert.equal(event.impact.contact,contact)
+  assert.equal(event.radius,contact.radius)
+  assert(circleEdgePoints(event.radius).some(p=>Math.hypot(p[0]-contact.point[0],p[1]-contact.point[1])<1e-7))
+}
