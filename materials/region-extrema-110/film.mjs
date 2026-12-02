@@ -22,11 +22,44 @@ function beam(c,points,color,width=2) {
 function words(c,str,x,y,size=23,color=ink,options={}) {
   c.font=`${options.bold?700:500} ${size}px "${options.math?'Noto Serif CJK JP':'Noto Sans CJK JP'}", serif`
   c.fillStyle=color;c.textAlign=options.align??'left';c.textBaseline='alphabetic'
-  if(/[≦≧]/.test(str))writeDoubleBars(c,str,x,y,size,{center:options.align==='center'})
+  if(/\d+\/\d+/.test(str))fractionText(c,str,x,y,size)
+  else if(/[≦≧]/.test(str))writeDoubleBars(c,str,x,y,size,{center:options.align==='center'})
   else if(str==='r = √k')radicalFormula(c,'r = ','k',x,y,size)
   else if(str==='OH = 4/√5')radicalFormula(c,'OH = ','5',x,y,size,true)
   else c.fillText(str,x,y)
 }
+function fractionText(c,text,x,y,size) {
+  const alignment=c.textAlign, font=c.font
+  const fractionFont=font.replace(/\d+(?:\.\d+)?px/,`${size*.72}px`)
+  const parts=text.split(/(\d+\/\d+|[≦≧])/).map(part=>{
+    if(part.includes('/')){
+      const [numerator,denominator]=part.split('/')
+      c.font=fractionFont
+      const width=Math.max(c.measureText(numerator).width,c.measureText(denominator).width)+size*.22
+      c.font=font
+      return {numerator,denominator,width}
+    }
+    return {text:part,width:/[≦≧]/.test(part)?size*.77:c.measureText(part).width}
+  })
+  const width=parts.reduce((total,part)=>total+part.width,0)
+  let cursor=x-(alignment==='center'?width/2:alignment==='right'?width:0)
+  c.save()
+  c.textAlign='left'
+  for(const part of parts){
+    if(part.numerator){
+      const middle=cursor+part.width/2
+      c.font=fractionFont;c.textAlign='center'
+      c.fillText(part.numerator,middle,y-size*.39)
+      line(c,[[cursor+size*.04,y-size*.25],[cursor+part.width-size*.04,y-size*.25]],c.fillStyle,Math.max(1.05,size*.053))
+      c.fillText(part.denominator,middle,y+size*.45)
+      c.font=font;c.textAlign='left'
+    }else if(/[≦≧]/.test(part.text))writeDoubleBars(c,part.text,cursor,y,size)
+    else c.fillText(part.text,cursor,y)
+    cursor+=part.width
+  }
+  c.restore()
+}
+
 function radicalFormula(c,prefix,radicand,x,y,size,fraction=false) {
   c.save()
   c.textAlign='left'
@@ -264,12 +297,39 @@ function explanationBackground(c,state,project) {
   c.save()
   c.beginPath();c.rect(466,0,814,650);c.clip()
   c.globalCompositeOperation='screen'
-  const motion=stage===4?'#36d8dc':'#e09437'
-  const wash=c.createRadialGradient(ox,oy,8,ox,oy,525)
-  wash.addColorStop(0,motion+'37')
-  wash.addColorStop(.5,motion+'18')
-  wash.addColorStop(1,motion+'00')
-  c.fillStyle=wash;c.fillRect(450,0,830,650)
+  const motion=stage===4?'#35dce0':'#eaa651'
+  const sweepStrength=.68+.32*Math.sin(time*.39)**2
+  const bands=stage===4?['#26e8d8','#438efa','#6557df']:stage===5?['#ff9b3c','#c561f2','#546fdf']:['#66abff','#a769ed','#3849b0']
+  halo(c,978,289,440,bands[2]+'68')
+  halo(c,1120,354,325,bands[1]+'50')
+  halo(c,ox,oy,390,motion+'36')
+  for(const [band,color] of bands.entries()){
+    for(let layer=0;layer<11;layer++){
+      const offset=layer-5
+      const points=seq(39,i=>{
+        const u=i/38
+        const x=440+u*880
+        const y=347+band*99+Math.sin(u*6.8+time*.43+band*2.4)*(87+band*23)
+          +Math.sin(u*13-time*.24+band)*32+offset*(5+11*Math.sin(Math.PI*u)**2)
+        return [x,y]
+      })
+      c.globalAlpha=sweepStrength*(1-Math.abs(offset)*.125)
+      line(c,points,color+'34',offset===0?7:3.2)
+      line(c,points,color+'a0',offset===0?1.9:.8)
+    }
+  }
+  c.globalAlpha=1
+  for(let i=0;i<65;i++){
+    const phase=(rand(i+201)+time*(.014+.034*rand(i+30)))%1
+    const angle=rand(i+204)*tau
+    const spread=50+phase*610
+    const x=ox+Math.cos(angle)*spread,y=oy+Math.sin(angle)*spread*.69
+    c.globalAlpha=Math.sin(phase*Math.PI)*(.29+rand(i+559)*.36)
+    c.fillStyle=bands[i%bands.length]
+    const size=1+rand(i+440)*2.2
+    c.fillRect(x,y,size,size)
+  }
+  c.globalAlpha=1
   for(let i=0;i<34;i++){
     const angle=i*tau/34+time*.055
     const sweep=(rand(i+53)+time*(.12+rand(i+9)*.09))%1
@@ -284,11 +344,11 @@ function explanationBackground(c,state,project) {
     const [x,y]=project(impact.contact.point)
     const energy=Math.max(0,1-impact.age/1.1)
     c.globalAlpha=energy*.8
-    halo(c,x,y,195+impact.age*195,impact.contact.color+'47')
+    halo(c,x,y,241+impact.age*218,impact.contact.color+'68')
     for(let i=0;i<3;i++){
-      const spread=55+(impact.age+i*.13)*255
+      const spread=55+(impact.age+i*.15)*345
       const wave=circle(spread,80).map(([a,b])=>[x+a,y+b*.65])
-      line(c,wave,impact.contact.color+'32',8-i)
+      line(c,wave,impact.contact.color+'54',13-i)
       line(c,wave,impact.contact.color+'76',1.5)
     }
   }
@@ -311,12 +371,12 @@ function outcome(c,t,state) {
     c.globalAlpha=opacity
     drawDiagram(c,{project,radius:kind==='min'?minR:maxR,focus:kind,annotation:true})
     c.restore()
-    words(c,kind==='min'?'最小値　16/5':'最大値　45/4',x+24,571,32,color,{math:true})
+    words(c,kind==='min'?'最小値　16/5':'最大値　45/4',x+24,563,30,color,{math:true})
     words(c,kind==='min'?'半径は辺 AB に垂直。':'頂点を含む円盤は三角形を含む。',x+24,596,16,muted)
   }
   const after=smooth((t-84)/1.2)
   c.fillStyle='#080e19eb';c.fillRect(0,645,1280,75)
-  words(c,after>.6?'16/5 ≦ k ≦ 45/4':'頂点の距離を比べると、最も遠いのは C。',640,690,after>.6?31:20,ink,{align:'center',math:after>.6})
+  words(c,after>.6?'16/5 ≦ k ≦ 45/4':'頂点の距離を比べると、最も遠いのは C。',640,682,after>.6?31:20,ink,{align:'center',math:after>.6})
   line(c,[[0,717],[1280*t/90,717]],'#d0a45e',3)
 }
 
@@ -349,7 +409,7 @@ export function renderFilm(canvas,t,renderCorridor) {
     const [px,py]=project([x,y],z)
     return [mix(px,878+x*79-z*47,open),mix(py,350-y*79-z*23,open)]
   }
-  if(wideCircle)explanationBackground(c,state,circleProject)
+  if(state.stage>=2)explanationBackground(c,state,wideCircle?circleProject:project)
   if(state.stage!==0) drawDiagram(c,{...state,project:wideCircle?circleProject:project,wideCircle,orbit:true,annotation:state.stage>=2})
   words(c,'数学Ⅱ / 領域と最大・最小',54,48,15,cyan,{bold:true})
   words(c,scene.title,54,state.stage===0?138:119,state.stage===0?49:39,ink,{bold:true})

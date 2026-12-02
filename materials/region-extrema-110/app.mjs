@@ -7,6 +7,8 @@ import videoUrl from './media/lesson.mp4?url'
 import posterUrl from './media/poster.jpg?url'
 
 const tex=source=>katex.renderToString(source)
+const minStatus=`最初の接点 H。k の最小値は ${tex(String.raw`\frac{16}{5}`)}。`
+const maxStatus=`最遠点 C。k の最大値は ${tex(String.raw`\frac{45}{4}`)}。`
 const chapters=[[10,'半平面'],[26,'三角形 D'],[35,'円に読み替える'],[54,'最小値'],[75,'最大値']]
 document.querySelector('#app').innerHTML=`
 <header class="top"><a href="../../">↖ 教材ライブラリ</a><nav aria-label="教材内リンク"><a href="#film">映像</a><a href="#experiment">操作実験</a><a href="#solution">解説</a></nav></header>
@@ -70,7 +72,7 @@ for(const button of document.querySelectorAll('[data-time]')){
 const canvas=select('canvas'),ctx=canvas.getContext('2d')
 const slider=select('#radius'), status=select('#status'), play=select('#play')
 const toggles=[...document.querySelectorAll('fieldset input')]
-let radius=1.1,animation=0,burstFrame=0,hit
+let radius=1.1,animation=0,burstFrame=0,hit,statusMarkup
 const focusFor=()=>radius===minR?'min':radius===maxR?'max':undefined
 function draw(){
   const {width:w,height:h}=canvas
@@ -87,8 +89,11 @@ function draw(){
   ctx.restore()
   select('#r').textContent=radius.toFixed(2)
   select('#k').textContent=(radius*radius).toFixed(2)
-  const text=!active.every(Boolean)?'3条件を重ねると領域 D が見える。':radius===minR?'最初の接点 H。k の最小値は 16/5。':radius===maxR?'最遠点 C。k の最大値は 45/4。':radius<minR?'円はまだ領域 D に届いていない。':radius>maxR?'円は領域 D 全体より外側にある。':impact&&radius===impact.contact.radius&&['A','B'].includes(impact.contact.key)?`頂点 ${impact.contact.key} に到達。さらに円を広げてみよう。`:'円と領域 D に共有点がある。'
-  if(status.textContent!==text)status.textContent=text
+  const text=!active.every(Boolean)?'3条件を重ねると領域 D が見える。':radius===minR?minStatus:radius===maxR?maxStatus:radius<minR?'円はまだ領域 D に届いていない。':radius>maxR?'円は領域 D 全体より外側にある。':impact&&radius===impact.contact.radius&&['A','B'].includes(impact.contact.key)?`頂点 ${impact.contact.key} に到達。さらに円を広げてみよう。`:'円と領域 D に共有点がある。'
+  if(statusMarkup!==text){
+    status.innerHTML=text
+    statusMarkup=text
+  }
 }
 new ResizeObserver(()=>{
   const dpr=Math.min(window.devicePixelRatio||1,2)
