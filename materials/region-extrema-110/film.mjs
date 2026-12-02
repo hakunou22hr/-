@@ -1,3 +1,4 @@
+import { writeDoubleBars } from './inequalities.mjs'
 import { drawCorridor } from './corridor.mjs'
 import { bounds, clip, conditions, H, maxR, minR, vertices, mix, smooth } from './math.mjs'
 
@@ -21,7 +22,8 @@ function beam(c,points,color,width=2) {
 function words(c,str,x,y,size=23,color=ink,options={}) {
   c.font=`${options.bold?700:500} ${size}px "${options.math?'Noto Serif CJK JP':'Noto Sans CJK JP'}", serif`
   c.fillStyle=color;c.textAlign=options.align??'left';c.textBaseline='alphabetic'
-  c.fillText(str,x,y)
+  if(/[≦≧]/.test(str))writeDoubleBars(c,str,x,y,size,{center:options.align==='center'})
+  else c.fillText(str,x,y)
 }
 function halo(c,x,y,r,color) {
   const g=c.createRadialGradient(x,y,0,x,y,r)
@@ -172,11 +174,20 @@ function outcome(c,t,state) {
   line(c,[[0,717],[1280*t/90,717]],'#d0a45e',3)
 }
 
-export function renderFilm(canvas,t) {
+export function renderFilm(canvas,t,renderCorridor) {
   const c=canvas.getContext('2d'),state=stateAt(t)
   c.save();c.scale(canvas.width/1280,canvas.height/720)
   setScene(c,t,state.stage)
-  drawCorridor(c,t,1-smooth((t-21)/4))
+  const opacity=1-smooth((t-20)/5)
+  if(opacity>0&&renderCorridor){
+    c.save()
+    c.globalAlpha=opacity
+    c.drawImage(renderCorridor(t),0,0,1280,720)
+    const mask=c.createLinearGradient(0,0,650,0)
+    mask.addColorStop(0,'#07111af5');mask.addColorStop(.61,'#08121ba1');mask.addColorStop(1,'#08121b00')
+    c.fillStyle=mask;c.fillRect(0,0,650,720)
+    c.restore()
+  }else if(opacity>0)drawCorridor(c,t,opacity)
   c.lineJoin='round';c.lineCap='round'
   if(state.stage>=6){outcome(c,t,state);c.restore();return}
   const scene=scenes[state.stage]

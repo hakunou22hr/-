@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { bounds, clip, conditions, far, H, inside, max, maxR, min, minR, value, vertices } from './math.mjs'
 import { stateAt } from './film.mjs'
+import { writeDoubleBars } from './inequalities.mjs'
 
 assert.deepEqual(vertices.map(p=>p.map(x=>x||0)),[[2,1],[0,2],[1.5,3]])
 assert(vertices.every(inside))
@@ -22,4 +23,13 @@ assert(stateAt(66).radius<maxR)
 assert.equal(stateAt(71).focus,'max')
 assert.equal(stateAt(71).radius,maxR)
 assert.deepEqual([0,11,27,36,47,63,76,85].map(t=>stateAt(t).stage),[0,1,2,3,4,5,6,7])
+for(const symbol of ['≧','≦']){
+  const horizontal=[]
+  let start
+  const ctx={measureText:text=>({width: text.length*10}),save(){},restore(){},beginPath(){},stroke(){},fillText(){},
+    moveTo:(x,y)=>{start=[x,y]},lineTo:(x,y)=>{if(start[1]===y)horizontal.push(y);start=[x,y]}}
+  writeDoubleBars(ctx,symbol,0,40,32)
+  assert.equal(horizontal.length,2)
+  assert(horizontal[1]-horizontal[0]>4)
+}
 console.log('Feasible region, extrema and cue points verified.')

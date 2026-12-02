@@ -40,7 +40,7 @@ document.querySelector('#app').innerHTML=`
         <div class="actions"><button type="button" id="play">円を広げる</button><button type="button" id="reset">リセット</button></div>
         <div class="actions contacts"><button type="button" id="min">最初の接点へ</button><button type="button" id="max">最遠点へ</button></div>
         <fieldset><legend>半平面を重ねる</legend>
-          ${conditions.map(({text,color},i)=>`<label style="--rule:${color}"><input type="checkbox" value="${i}" checked> ${text}</label>`).join('')}
+          ${conditions.map(({text,color},i)=>`<label style="--rule:${color}"><input type="checkbox" value="${i}" checked> ${tex(text.replace('≦',String.raw`\leqq`).replace('≧',String.raw`\geqq`))}</label>`).join('')}
         </fieldset>
       </div>
     </div>

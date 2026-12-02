@@ -29,3 +29,5 @@ footer{margin-top:64px;padding:21px 0 38px;border-top:1px solid var(--line)}html
 @media(max-width:690px){.top,main,footer{width:calc(100% - 30px)}.top{font-size:.72rem;padding-block:14px}.hero,.problem,.workspace{grid-template-columns:1fr}.hero{gap:22px;padding:34px 0}h1{margin:10px 0}.lead{font-size:.9rem;margin-bottom:15px}.problem{padding:15px;gap:11px}.problem-copy>p{font-size:.82rem}.problem-copy>.katex{font-size:.85rem}#experiment,#solution{padding-top:42px}.section-title{display:block}.section-title>p{margin-top:4px}.media-meta{font-size:.75rem}.controls{padding:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(max-width:690px){.hero-break{display:none}}
+
+fieldset .katex{color:inherit}
