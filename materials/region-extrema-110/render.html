@@ -1,5 +1,9 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><title>書き出し</title>
 <body style="margin:0"><canvas width="1920" height="1080"></canvas><script type="module">
 import {renderFilm} from './film.mjs'
-window.frame=t=>renderFilm(document.querySelector('canvas'),t)
+import {createCorridor} from './corridor-webgl.mjs'
+await document.fonts.load('46px "Noto Serif CJK JP"')
+const width=Number(new URLSearchParams(location.search).get('width'))||768
+const corridor=createCorridor(width,Math.round(width*9/16))
+window.frame=t=>renderFilm(document.querySelector('canvas'),t,corridor)
 </script></body></html>
