@@ -36,27 +36,30 @@ function point(c,p,color,r=5) {
 }
 function circle(r,segments=162) { return seq(segments+1,i=>[r*Math.cos(tau*i/segments),r*Math.sin(tau*i/segments)]) }
 
-function luminousCircle(c,project,radius,color,time,growing){
-  if(growing){
-    const trailRadius=Math.max(.014,radius-.094)
-    c.save();c.globalAlpha*=.29
-    line(c,circle(trailRadius).map(p=>project(p)),color,1.8)
-    c.restore()
-  }
+function luminousCircle(c,project,radius,time,growing){
   const rim=circle(radius).map(p=>project(p))
   c.save()
   c.globalCompositeOperation='screen'
   const alpha=c.globalAlpha
-  for(const [width,opacity] of [[27,.077],[15,.14],[8,.31],[3.7,.98]]){
+  if(growing){
+    const trail=circle(Math.max(.014,radius-.065)).map(p=>project(p))
+    c.globalAlpha=alpha*.28
+    line(c,trail,'#ffae50',1.6)
+  }
+  for(const [width,opacity,color] of [
+    [100,.022,'#e67a21'],[75,.031,'#ff9230'],[54,.055,'#ffa537'],
+    [37,.087,'#ffad3c'],[25,.13,'#ffb84a'],[16,.22,'#ffc04b'],
+    [10,.39,'#ffd163'],[6,.76,'#ffdd80'],[3.7,1,'#fff4c0'],
+  ]){
     c.globalAlpha=alpha*opacity
     line(c,rim,color,width)
   }
-  c.globalAlpha=alpha*.89
-  line(c,rim,'#e9ffff',1.15)
+  c.globalAlpha=alpha
   for(let i=0;i<3;i++){
     const phase=time*1.6+i*tau/3
     const spark=project([radius*Math.cos(phase),radius*Math.sin(phase)])
-    halo(c,...spark,20,color+'ad')
+    halo(c,...spark,42,'#ffb93d82')
+    point(c,spark,'#fff4c5',2.7)
   }
   c.restore()
 }
@@ -67,17 +70,21 @@ function contactBurst(c,project,contact,age){
   c.save()
   c.globalCompositeOperation='screen'
   c.globalAlpha*=strength
-  halo(c,...spot,60+age*68,contact.color+'a7')
-  for(let i=0;i<3;i++){
-    const r=8+i*10+age*(44+i*12)
-    line(c,circle(r,44).map(([x,y])=>[spot[0]+x,spot[1]+y]),contact.color,2.9-i*.56)
+  halo(c,...spot,108+age*45,'#ffb139bd')
+  halo(c,...spot,76+age*32,contact.color+'c4')
+  halo(c,...spot,41,'#ffe894ee')
+  for(let i=0;i<2;i++){
+    const r=10+i*16+age*(50+i*14)
+    const ring=circle(r,72).map(([x,y])=>[spot[0]+x,spot[1]+y])
+    line(c,ring,contact.color+'50',9-i*2)
+    line(c,ring,contact.color+'cd',2.2-i*.5)
   }
-  for(let i=0;i<14;i++){
-    const a=i*tau/14,dx=Math.cos(a),dy=Math.sin(a)
-    const inner=11+age*38, outer=inner+8+rand(i+373)*21
-    line(c,[[spot[0]+dx*inner,spot[1]+dy*inner],[spot[0]+dx*outer,spot[1]+dy*outer]],i%3===0?ink:contact.color,1.5)
+  for(let i=0;i<18;i++){
+    const a=i*tau/18,dx=Math.cos(a),dy=Math.sin(a)
+    const inner=9+age*40, outer=inner+9+rand(i+373)*29
+    line(c,[[spot[0]+dx*inner,spot[1]+dy*inner],[spot[0]+dx*outer,spot[1]+dy*outer]],i%3===0?'#fff7d2':contact.color,1.8)
   }
-  point(c,spot,'#fff9db',7)
+  point(c,spot,'#fffbee',7.5)
   c.restore()
 }
 
@@ -103,9 +110,15 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
   if(triangle>0&&active.every(Boolean)){
     c.save();c.globalAlpha=triangle
     const path=vertices.map(p=>projectAt(p))
-    line(c,path,gold,2.4,'#dc9f416e')
+    const [a,b,d]=path
+    const [cx,cy]=[(a[0]+b[0]+d[0])/3,(a[1]+b[1]+d[1])/3]
+    const glow=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(1,...path.map(([x,y])=>Math.hypot(x-cx,y-cy))))
+    glow.addColorStop(0,'#e8a13eab')
+    glow.addColorStop(1,'#a9632078')
+    line(c,path,'#ffdc85',2.35,glow)
     if(annotation)path.forEach(([x,y],i)=>{
-      point(c,[x,y],gold,4.2)
+      halo(c,x,y,27,'#ffbd55a0')
+      point(c,[x,y],'#fff2b1',4.2)
       const offsets=[[13,23],[-11,-10],[15,-13]]
       const [dx,dy]=offsets[i]
       words(c,labels[i],x+dx,y+dy,18,ink,{align:i===1?'right':'left',math:true})
@@ -117,10 +130,13 @@ export function drawDiagram(c,{project=rect, active=[true,true,true], alpha=[1,1
     c.save()
     const crop=wideCircle?[[506,63],[1256,63],[1256,649],[506,649]]:bounds.map(p=>projectAt(p))
     c.beginPath();crop.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip()
-    const color=radius>=maxR?'#ffbd49':radius<=minR?'#23f5e5':'#45c7ff'
-    luminousCircle(c,projectAt,radius,color,time,growing)
+    luminousCircle(c,projectAt,radius,time,growing)
     if(active.every(Boolean)){
-      for(const q of circleEdgePoints(radius))point(c,projectAt(q),color,3.5)
+      for(const q of circleEdgePoints(radius)){
+        const crossing=projectAt(q)
+        halo(c,...crossing,37,'#ffb83bbd')
+        point(c,crossing,'#fff4b9',4.1)
+      }
       if(impact)contactBurst(c,projectAt,impact.contact,impact.age)
     }
     c.restore()
