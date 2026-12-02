@@ -71,18 +71,19 @@ export function paintEnvironment(ctx,image,w,h,state,eye){
   }
 
   const min=Math.min(w,h);
-  if(!classroom){
+  if(classroom) return;
+  {
     const aperture=ctx.createRadialGradient(cx,cy,min*.04,cx,cy,min*.36);
     aperture.addColorStop(0,'#0207108f');
     aperture.addColorStop(.45,'#0207106b');
     aperture.addColorStop(1,'#02071000');
     ctx.fillStyle=aperture;ctx.fillRect(0,0,w,h);
   }
-  const color=state.world===5?colors[4]:state.world===0||state.world===1?colors[0]:colors[state.n%4];
-  const pulse=state.world===5?ease((state.u-.24)*3):state.world===0?ease((intro-.44)*2):.12+.10*Math.sin(state.t*1.4)**2;
+  const color=state.world===5?colors[4]:state.world===1?colors[0]:colors[state.n%4];
+  const pulse=state.world===5?ease((state.u-.24)*3):.12+.10*Math.sin(state.t*1.4)**2;
   if(pulse>0){
     ctx.globalCompositeOperation='screen';
-    ctx.globalAlpha=pulse*(classroom?.8:.73);
+    ctx.globalAlpha=pulse*.73;
     const light=ctx.createRadialGradient(cx,cy,0,cx,cy,min*(state.world===5?.72:.52));
     light.addColorStop(0,color+'93');light.addColorStop(.38,color+'40');light.addColorStop(1,color+'00');
     ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
