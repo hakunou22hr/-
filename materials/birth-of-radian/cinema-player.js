@@ -60,73 +60,57 @@ document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => select('
 document.querySelector('#restart').onclick = () => whenReady(() => { player.seekTo(0, true); player.playVideo(); });
 
 
-// Independent original cinematic score; never modifies either YouTube video.
-const musicButton = document.createElement('button');
-musicButton.textContent = '♫ BGMをON';
+// Original orchestral score, independent of the unchanged YouTube videos.
+const musicButton=document.createElement('button');
+musicButton.textContent='♫ オーケストラBGMをON';
 musicButton.setAttribute('aria-pressed','false');
 document.querySelector('.downloads').append(musicButton);
-const note = document.querySelector('.idea .muted');
-if (note) note.textContent = note.textContent.replace('ナレーション・BGMはありません。','ナレーションはありません。教材ページではオリジナルBGMを選択できます。');
-let audio, bus, enabled = false, lastStep = -1, lastEdition = '', voices = new Set();
-function stopScore() {
-  for (const v of voices) { try { v.stop(); } catch {} }
-  voices.clear(); lastStep = -1;
+const status=document.createElement('span');status.setAttribute('role','status');document.querySelector('.downloads').append(status);
+const note=document.querySelector('.idea .muted');
+if(note)note.textContent=note.textContent.replace('ナレーション・BGMはありません。','ナレーションはありません。教材ページではオリジナルのオーケストラBGMを再生できます。');
+const credit=document.createElement('small');
+credit.innerHTML='音源：FluidR3 GM (Frank Wen ほか), <a href="https://gleitz.github.io/midi-js-soundfonts/">MIDI.js Soundfonts</a> — <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>（MP3変換音源を使用）';
+document.querySelector('.idea').append(credit);
+let ac,master,instruments,loading,enabled=false,last=-1,lastEdition='',active=[];
+const names=['string_ensemble_1','french_horn','trombone','timpani','cello','orchestral_harp'];
+function initAudio(){
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.85;const comp=ac.createDynamicsCompressor();master.connect(comp).connect(ac.destination);}
+ return ac.resume();
 }
-function tone(midi, length, gain, type, cutoff, delay=0) {
-  const now = audio.currentTime + .015 + delay;
-  const o = audio.createOscillator(), f = audio.createBiquadFilter(), a = audio.createGain();
-  o.type = type; o.frequency.value = 440 * 2 ** ((midi-69)/12);
-  f.type = 'lowpass'; f.frequency.value = cutoff;
-  a.gain.setValueAtTime(.0001,now);
-  a.gain.exponentialRampToValueAtTime(gain,now+Math.min(.08,length/3));
-  a.gain.exponentialRampToValueAtTime(.0001,now+length);
-  o.connect(f).connect(a).connect(bus); voices.add(o);
-  o.onended=()=>{voices.delete(o);o.disconnect();f.disconnect();a.disconnect();};
-  o.start(now);o.stop(now+length+.02);
+function load(){
+ if(!loading)loading=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js';
+ script.onload=resolve;script.onerror=()=>reject(Error('音源ライブラリの読み込み失敗'));document.head.append(script);
+ }).then(()=>Promise.all(names.map(n=>window.Soundfont.instrument(ac,n,{soundfont:'FluidR3_GM',format:'mp3',destination:master,nameToUrl:(name,sf,fmt)=>'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+name+'-'+fmt+'.js'})))).then(x=>instruments=x).catch(e=>{loading=null;throw e;});
+ return loading;
 }
-const harmony = [[50,57,65,69],[46,53,62,65],[53,60,69,72],[48,55,64,67],[43,50,58,62],[50,57,65,69],[46,53,62,65],[45,52,61,67]];
-const motif = [0,2,1,3,2,1,3,2];
-function tickScore() {
-  if (!enabled || !ready || !audio || audio.state !== 'running' || player.getPlayerState() !== 1) {
-    if (voices.size || lastStep !== -1) stopScore(); return;
-  }
-  const t=player.getCurrentTime(), duration=player.getDuration() || Number(current);
-  if (t>=duration-.15) {stopScore();return;}
-  const p=t/duration, beat=.48, step=Math.floor(t/beat);
-  if(lastEdition!==current || (lastStep>=0 && Math.abs(step-lastStep)>2)) stopScore();
-  lastEdition=current;
-  if(step===lastStep)return;
-  lastStep=step;
-  const chord=harmony[Math.floor(step/8)%harmony.length];
-  const fade=Math.min(1,Math.max(.03,(duration-t)/2));
-  const energy=(.35+.65*Math.sin(Math.PI*Math.min(.92,p)*.8))*fade;
-  if(step%4===0 || voices.size===0){
-    chord.forEach((n,i)=>tone(n,1.85,.027*energy,'triangle',1000+i*160));
-    tone(chord[0]-12,1.6,.12*energy,'sine',500);
-  }
-  if(p>.10) tone(chord[motif[step%8]]+12,.43,.045*energy,'triangle',1800);
-  if(p>.26 && step%2===0) tone(chord[0],.25,.055*energy,'sawtooth',550);
-  if(p>.48 && p<.95 && step%4===0){
-    tone(chord[0]-12,.36,.12*energy,'triangle',180);
-    tone(chord[2],.85,.06*energy,'sawtooth',1200);
-    tone(chord[3],.85,.045*energy,'triangle',1600);
-  }
+function stopScore(){for(const v of active){try{v.stop();}catch{}}active=[];last=-1;}
+function play(i,n,d,g,offset=0){if(!instruments)return;const time=ac.currentTime+.025+offset;const v=instruments[i].play(n,time,{duration:d,gain:g,release:.18});active.push(v);if(active.length>100)active=active.slice(-100);}
+const chords=[[50,57,62,65],[46,53,58,62],[48,55,60,63],[43,50,55,58],[51,58,63,67],[46,53,58,62],[48,55,60,64],[50,57,62,66]];
+const lead=[[69,72,74,77],[70,74,77,74],[67,72,75,72],[67,70,74,79],[70,75,79,82],[77,74,70,74],[76,79,84,79],[78,81,86,81]];
+function tick(){
+ if(!enabled||!instruments||!ready||ac.state!=='running'||player.getPlayerState()!==1){if(last!==-1)stopScore();return;}
+ const t=player.getCurrentTime(),duration=player.getDuration()||Number(current),p=t/duration,step=Math.floor(t/.36);
+ if(lastEdition!==current||(last>=0&&(step<last||step-last>3)))stopScore();lastEdition=current;
+ if(step===last)return;
+ const first=last===-1;last=step;
+ if(t>duration-.4){stopScore();return;}
+ const bar=Math.floor(step/8)%8,c=chords[bar],m=lead[bar],b=step%8;
+ const e=(.4+.6*Math.min(1,p*1.7))*Math.min(1,(duration-t)/2);
+ if(first||b===0){c.forEach((n,j)=>play(0,n+12,2.7,.11*e));play(4,c[0]-12,2.65,.26*e);if(p>.28)play(2,c[0],2.45,.15*e);}
+ if(p>.1){play(0,c[[0,2,1,3,2,1,3,2][b]]+12,.29,.16*e);if(b%2===0)play(5,c[b%4]+24,.65,.09*e);}
+ if(p>.25&&(b===0||b===3||b===6))play(1,m[b===0?0:b===3?1:3],b===0?.96:b===3?.85:.66,.33*e);
+ if(p>.4&&(b===0||b===4)){play(3,c[0]-12,.8,.52*e);play(3,c[0],.5,.19*e,.04);}
+ if(p>.62&&p<.95&&(b===0||b===4)){play(1,m[b===0?2:3]-12,1.3,.24*e);play(2,c[1],1.25,.22*e);}
 }
-musicButton.addEventListener('click',async()=>{
-  if(enabled){enabled=false;stopScore();musicButton.textContent='♫ BGMをON';musicButton.setAttribute('aria-pressed','false');return;}
-  try {
-    if(!audio){
-      audio=new (window.AudioContext||window.webkitAudioContext)();
-      bus=audio.createGain();bus.gain.value=1.8;
-      const limiter=audio.createDynamicsCompressor();bus.connect(limiter).connect(audio.destination);
-    }
-    await audio.resume(); enabled=true;musicButton.textContent='♫ BGMをOFF';musicButton.setAttribute('aria-pressed','true');
-    tone(62,.22,.12,'triangle',1600); tone(69,.35,.10,'triangle',1800,.15);
-    whenReady(()=>player.playVideo()); tickScore();
-  } catch {musicButton.textContent='BGMを再試行';}
-});
-setInterval(tickScore,60);
+async function start(test=false){
+ try{await initAudio();status.textContent='オーケストラ音源を読み込み中…';await load();await ac.resume();
+ if(test){stopScore();[0,1,2].forEach(i=>play(i,62+i*5,1.25,.25));play(3,38,1,.5);status.textContent='音声テスト再生';return;}
+ enabled=true;musicButton.textContent='♫ BGMをOFF';musicButton.setAttribute('aria-pressed','true');status.textContent='オーケストラBGM ON';whenReady(()=>player.playVideo());tick();
+ }catch(e){enabled=false;musicButton.textContent='♫ BGMを再試行';status.textContent='音源エラー：'+e.message;}
+}
+musicButton.onclick=()=>{if(enabled){enabled=false;stopScore();musicButton.textContent='♫ オーケストラBGMをON';musicButton.setAttribute('aria-pressed','false');status.textContent='BGM OFF';}else start();};
+const test=document.createElement('button');test.textContent='オーケストラ音声テスト';document.querySelector('.downloads').append(test);test.onclick=()=>start(true);
+setInterval(tick,50);
 document.querySelectorAll('[data-edition],[data-time],#restart').forEach(b=>b.addEventListener('click',stopScore));
-window.addEventListener('pagehide',()=>{stopScore();if(audio)audio.suspend();});
-
-const testSound=document.createElement('button');testSound.textContent='音声テスト';document.querySelector('.downloads').append(testSound);testSound.onclick=async()=>{try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=1.8;bus.connect(audio.createDynamicsCompressor()).connect(audio.destination);}await audio.resume();tone(62,.5,.18,'triangle',1800);tone(69,.5,.15,'triangle',1800,.3);testSound.textContent='音声テスト（再実行）';}catch(e){testSound.textContent='音声エラー: '+e.message;}};
+window.addEventListener('pagehide',()=>{stopScore();if(ac)ac.suspend();});
