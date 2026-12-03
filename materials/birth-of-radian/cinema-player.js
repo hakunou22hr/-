@@ -58,3 +58,71 @@ if (window.YT && YT.Player) {
 document.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => select(b.dataset.edition));
 document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => select('90', Number(b.dataset.time) + .5));
 document.querySelector('#restart').onclick = () => whenReady(() => { player.seekTo(0, true); player.playVideo(); });
+
+
+// Independent original cinematic score; never modifies either YouTube video.
+const musicButton = document.createElement('button');
+musicButton.textContent = '♫ BGMをON';
+musicButton.setAttribute('aria-pressed','false');
+document.querySelector('.downloads').append(musicButton);
+const note = document.querySelector('.idea .muted');
+if (note) note.textContent = note.textContent.replace('ナレーション・BGMはありません。','ナレーションはありません。教材ページではオリジナルBGMを選択できます。');
+let audio, bus, enabled = false, lastStep = -1, lastEdition = '', voices = new Set();
+function stopScore() {
+  for (const v of voices) { try { v.stop(); } catch {} }
+  voices.clear(); lastStep = -1;
+}
+function tone(midi, length, gain, type, cutoff, delay=0) {
+  const now = audio.currentTime + .015 + delay;
+  const o = audio.createOscillator(), f = audio.createBiquadFilter(), a = audio.createGain();
+  o.type = type; o.frequency.value = 440 * 2 ** ((midi-69)/12);
+  f.type = 'lowpass'; f.frequency.value = cutoff;
+  a.gain.setValueAtTime(.0001,now);
+  a.gain.exponentialRampToValueAtTime(gain,now+Math.min(.08,length/3));
+  a.gain.exponentialRampToValueAtTime(.0001,now+length);
+  o.connect(f).connect(a).connect(bus); voices.add(o);
+  o.onended=()=>{voices.delete(o);o.disconnect();f.disconnect();a.disconnect();};
+  o.start(now);o.stop(now+length+.02);
+}
+const harmony = [[50,57,65,69],[46,53,62,65],[53,60,69,72],[48,55,64,67],[43,50,58,62],[50,57,65,69],[46,53,62,65],[45,52,61,67]];
+const motif = [0,2,1,3,2,1,3,2];
+function tickScore() {
+  if (!enabled || !ready || !audio || audio.state !== 'running' || player.getPlayerState() !== 1) {
+    if (voices.size || lastStep !== -1) stopScore(); return;
+  }
+  const t=player.getCurrentTime(), duration=player.getDuration() || Number(current);
+  if (t>=duration-.15) {stopScore();return;}
+  const p=t/duration, beat=.48, step=Math.floor(t/beat);
+  if(lastEdition!==current || (lastStep>=0 && Math.abs(step-lastStep)>2)) stopScore();
+  lastEdition=current;
+  if(step===lastStep)return;
+  lastStep=step;
+  const chord=harmony[Math.floor(step/8)%harmony.length];
+  const fade=Math.min(1,Math.max(.03,(duration-t)/2));
+  const energy=(.35+.65*Math.sin(Math.PI*Math.min(.92,p)*.8))*fade;
+  if(step%4===0 || voices.size===0){
+    chord.forEach((n,i)=>tone(n,1.85,.027*energy,'triangle',1000+i*160));
+    tone(chord[0]-12,1.6,.12*energy,'sine',500);
+  }
+  if(p>.10) tone(chord[motif[step%8]]+12,.43,.045*energy,'triangle',1800);
+  if(p>.26 && step%2===0) tone(chord[0],.25,.055*energy,'sawtooth',550);
+  if(p>.48 && p<.95 && step%4===0){
+    tone(chord[0]-12,.36,.12*energy,'triangle',180);
+    tone(chord[2],.85,.06*energy,'sawtooth',1200);
+    tone(chord[3],.85,.045*energy,'triangle',1600);
+  }
+}
+musicButton.addEventListener('click',async()=>{
+  if(enabled){enabled=false;stopScore();musicButton.textContent='♫ BGMをON';musicButton.setAttribute('aria-pressed','false');return;}
+  try {
+    if(!audio){
+      audio=new (window.AudioContext||window.webkitAudioContext)();
+      bus=audio.createGain();bus.gain.value=.55;
+      const limiter=audio.createDynamicsCompressor();bus.connect(limiter).connect(audio.destination);
+    }
+    await audio.resume(); enabled=true;musicButton.textContent='♫ BGMをOFF';musicButton.setAttribute('aria-pressed','true');tickScore();
+  } catch {musicButton.textContent='BGMを再試行';}
+});
+setInterval(tickScore,60);
+document.querySelectorAll('[data-edition],[data-time],#restart').forEach(b=>b.addEventListener('click',stopScore));
+window.addEventListener('pagehide',()=>{stopScore();if(audio)audio.suspend();});
