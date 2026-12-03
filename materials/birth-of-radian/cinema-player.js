@@ -117,12 +117,16 @@ musicButton.addEventListener('click',async()=>{
   try {
     if(!audio){
       audio=new (window.AudioContext||window.webkitAudioContext)();
-      bus=audio.createGain();bus.gain.value=.55;
+      bus=audio.createGain();bus.gain.value=1.8;
       const limiter=audio.createDynamicsCompressor();bus.connect(limiter).connect(audio.destination);
     }
-    await audio.resume(); enabled=true;musicButton.textContent='♫ BGMをOFF';musicButton.setAttribute('aria-pressed','true');tickScore();
+    await audio.resume(); enabled=true;musicButton.textContent='♫ BGMをOFF';musicButton.setAttribute('aria-pressed','true');
+    tone(62,.22,.12,'triangle',1600); tone(69,.35,.10,'triangle',1800,.15);
+    whenReady(()=>player.playVideo()); tickScore();
   } catch {musicButton.textContent='BGMを再試行';}
 });
 setInterval(tickScore,60);
 document.querySelectorAll('[data-edition],[data-time],#restart').forEach(b=>b.addEventListener('click',stopScore));
 window.addEventListener('pagehide',()=>{stopScore();if(audio)audio.suspend();});
+
+const testSound=document.createElement('button');testSound.textContent='音声テスト';document.querySelector('.downloads').append(testSound);testSound.onclick=async()=>{try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=1.8;bus.connect(audio.createDynamicsCompressor()).connect(audio.destination);}await audio.resume();tone(62,.5,.18,'triangle',1800);tone(69,.5,.15,'triangle',1800,.3);testSound.textContent='音声テスト（再実行）';}catch(e){testSound.textContent='音声エラー: '+e.message;}};
