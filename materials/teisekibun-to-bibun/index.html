@@ -1,1 +1,107 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#040919"><title>定積分と微分</title><link rel="stylesheet" href="./style.css"></head><body><main><header><a href="../../">← 教材ライブラリ</a><p class="eyebrow">MATHEMATICS Ⅲ · THREE PATHS, ONE WAVE</p><h1>定積分と微分</h1><p>ひとつの積分を、３つの道から。光の流れとともに、微分の仕組みを確かめる。</p></header><section aria-labelledby="main-title"><h2 id="main-title">90秒映画 <small>横型 · HD再生 · BGM付き · ナレーションなし</small></h2><iframe class="yt" src="https://www.youtube.com/embed/CB8HqxYBOLA?enablejsapi=1" title="定積分と微分 90秒映画" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><p><a class="original" href="https://youtu.be/UM8an6lsU70" target="_blank" rel="noopener">90秒版のフルHD原版をYouTubeで見る（1920 × 1080） ↗</a></p><nav aria-label="解法のチャプター"><button data-time="0">問題</button><button data-time="10">① 分解して微分</button><button data-time="32">② 先に積分</button><button data-time="54">③ 上端と中身</button><button data-time="78">３つの融合</button></nav></section><section class="notes"><h2>映像のあとに、式で確かめる</h2><p class="formula" data-tex="F(x)=\int_0^x(x-t)\cos t\,dt"></p><details open><summary>① 積分を分解して微分</summary><div data-tex="F(x)=x\int_0^x\cos t\,dt-\int_0^x t\cos t\,dt"></div><div data-tex="F'(x)=\int_0^x\cos t\,dt+x\cos x-x\cos x=\sin x"></div><p>積の微分で生まれる項と、右側の積分を微分した項が相殺します。</p></details><details><summary>② 部分積分してから微分</summary><div data-tex="F(x)=\left[(x-t)\sin t-\cos t\right]_0^x=1-\cos x"></div><div data-tex="F'(x)=\sin x"></div><p>t で積分するとき、x は定数です。上端で −cos x、下端で −1 になります。</p></details><details><summary>③ 上端と被積分関数を直接微分</summary><div data-tex="\frac{d}{dx}\int_0^x f(x,t)\,dt=f(x,x)+\int_0^x\frac{\partial f}{\partial x}(x,t)\,dt"></div><div data-tex="F'(x)=(x-x)\cos x+\int_0^x\cos t\,dt=\sin x"></div><p>上端の高さはゼロですが、区間全体で被積分関数も変化します。追加される短い区間の面積は Δx² の程度で、微分の極限では寄与しません。既存区間の変化を Δx で割った極限は cos t です。x &lt; 0 も積分の向きを含めて同じ式が成立します。</p></details></section><section class="reels"><div><p class="eyebrow">30秒動画 · 縦型</p><h2>30秒で、３つの道をたどる</h2><p>縦型に再構成した、1080 × 1920 の動画。字幕と数式は動画内に含まれます。</p><a id="instagram-download" class="download" href="https://youtu.be/BpYveguofC8" target="_blank" rel="noopener">30秒動画をYouTubeで見る ↗</a><p class="hint">リンクからYouTubeアプリでも開けます。</p></div><iframe class="yt" src="https://www.youtube.com/embed/BpYveguofC8" title="定積分と微分 30秒動画" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></section><footer>数学Ⅲ · 定積分と微分 ／ オリジナル音楽 ／ ナレーションなし</footer></main><script type="module" src="./page.js"></script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1b24">
+<title>定積分と微分 ― ２種類の解法</title>
+<link rel="stylesheet" href="./lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../../">← 教材ライブラリ</a>
+    <p class="eyebrow">数学Ⅲ ／ 積分法</p>
+    <h1>定積分と微分<br><span>２種類の解法</span></h1>
+    <p>積の微分法と部分積分で、導関数を求めよう。</p>
+    <div class="hero-formula" data-tex="F(x)=\int_0^x(x-t)\cos t\,dt"></div>
+    <nav aria-label="教材内の移動"><a href="#steps">式をたどる</a><a href="#graphs">グラフを動かす</a><a href="#practice">練習する</a></nav>
+  </header>
+  <section id="steps" aria-labelledby="steps-title">
+    <h2 id="steps-title">式をたどる</h2>
+    <nav aria-label="解法の選択">
+      <button type="button" data-method="0" aria-pressed="true">① 積の微分法</button>
+      <button type="button" data-method="1" aria-pressed="false">② 部分積分</button>
+      <button type="button" id="compare-toggle" aria-expanded="false" aria-controls="comparison">２解法を比較</button>
+    </nav>
+    <p class="legend"><span class="gold">x</span> は関数の入力・積分の上端。<span class="cyan">t</span> は積分変数。</p>
+    <div id="step" class="stage" aria-live="polite">
+      <p id="step-label" class="eyebrow"></p>
+      <h3 id="step-title"></h3>
+      <div id="step-math"></div>
+    </div>
+    <button type="button" id="replay" hidden>項が消える動きを再生</button>
+    <details id="why"><summary>式変形の理由</summary><p id="reason"></p></details>
+    <nav aria-label="ステップ操作">
+      <button type="button" id="back">← 戻る</button>
+      <button type="button" id="auto">ステップ再生</button>
+      <button type="button" id="next">進む →</button>
+    </nav>
+    <div id="comparison" class="split" hidden>
+      <article>
+        <h3>① 積の微分法</h3>
+        <p>積分を２つに分け、すぐに微分する。</p>
+        <div data-tex="F'(x)=\int_0^x\cos t\,dt"></div>
+        <div data-tex="F'(x)=\sin x"></div>
+      </article>
+      <article>
+        <h3>② 部分積分</h3>
+        <p>積分を計算し、得られた関数を微分する。</p>
+        <div data-tex="F(x)=1-\cos x"></div>
+        <div data-tex="F'(x)=\sin x"></div>
+      </article>
+    </div>
+  </section>
+  <section id="graphs" aria-labelledby="graphs-title">
+    <h2 id="graphs-title">積分と接線を動かす</h2>
+    <div class="slider"><label for="input-x">x の値</label><input id="input-x" type="range" min="-6.28" max="6.28" step="0.01" value="2.60"><output id="x-value" for="input-x"></output></div>
+    <div class="split">
+      <article>
+        <h3>被積分関数と積分領域</h3>
+        <div data-tex="y=(x-t)\cos t"></div>
+        <svg id="area" viewBox="0 0 480 260" role="img" aria-label="被積分関数と符号付き積分領域"></svg>
+        <p id="orientation"></p>
+        <p class="legend"><span class="cyan">水色</span>は積分への正の寄与、<span class="coral">朱色</span>は負の寄与。</p>
+      </article>
+      <article>
+        <h3>関数・導関数・接線</h3>
+        <svg id="curves" viewBox="0 0 480 260" role="img" aria-label="F、Fの導関数およびFの接線"></svg>
+        <p class="legend"><span class="gold">F(x) = 1 − cos x</span> ／ <span class="cyan">F′(x) = sin x</span> ／ <span class="green">接線</span></p>
+        <p id="values"></p>
+      </article>
+    </div>
+  </section>
+  <section id="practice" aria-labelledby="practice-title">
+    <h2 id="practice-title">練習問題</h2>
+    <p>次の関数の導関数を、２種類の解法で求めてみよう。</p>
+    <div data-tex="G(x)=\int_0^x(x-t)e^t\,dt"></div>
+    <details>
+      <summary>解答・解説</summary>
+      <h3>① 積の微分法</h3>
+      <div data-tex="G(x)=x\int_0^x e^t\,dt-\int_0^x te^t\,dt"></div>
+      <div data-tex="G'(x)=\int_0^x e^t\,dt+xe^x-xe^x=e^x-1"></div>
+      <p>積の微分で生じる項と、第２項を微分して生じる項が打ち消し合う。</p>
+      <h3>② 部分積分</h3>
+      <div data-tex="G(x)=[(x-t)e^t]_0^x+\int_0^x e^t\,dt=e^x-x-1"></div>
+      <div data-tex="G'(x)=e^x-1"></div>
+      <p>上端の境界項は 0、下端の境界項は x なので、境界項の差は −x。</p>
+    </details>
+  </section>
+  <section id="films" aria-labelledby="films-title">
+    <h2 id="films-title">映画版</h2>
+    <p>実写を使った２解法の映画版は素材確認中です。</p>
+    <details>
+      <summary>過去の映画版を見る（３解法・音楽あり）</summary>
+      <h3>90秒版</h3>
+      <iframe class="yt" src="https://www.youtube.com/embed/CB8HqxYBOLA?enablejsapi=1" title="定積分と微分 90秒映画" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <p><a class="original" href="https://youtu.be/UM8an6lsU70" target="_blank" rel="noopener">過去の90秒版・フルHDをYouTubeで見る</a></p>
+      <nav aria-label="過去の90秒版のチャプター"><button data-time="0">問題</button><button data-time="10">① 分解</button><button data-time="32">② 部分積分</button><button data-time="54">③ 上端と中身</button><button data-time="78">３つの融合</button></nav>
+      <h3>Instagram 30秒版</h3>
+      <iframe class="yt" src="https://www.youtube.com/embed/BpYveguofC8" title="定積分と微分 30秒動画" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <p><a id="instagram-download" href="https://youtu.be/BpYveguofC8" target="_blank" rel="noopener">過去の30秒版をYouTubeで見る</a></p>
+    </details>
+  </section>
+</main>
+<script type="module" src="./page.js"></script>
+</body>
+</html>
