@@ -1,0 +1,101 @@
+import { loadMath } from '../math.js';
+import { drawGeometry } from './film.js';
+import { chapters, cueAt } from './story.js';
+
+const scene = document.querySelector('#geometry-stage');
+const canvas = scene.querySelector('canvas');
+const seek = scene.querySelector('input[type="range"]');
+const play = scene.querySelector('#geometry-play');
+const clock = scene.querySelector('#geometry-clock');
+const instruction = scene.querySelector('#geometry-detail');
+const edition = scene.querySelector('select');
+const navigation = scene.querySelector('nav');
+const g = canvas.getContext('2d');
+const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+
+let playing = false;
+let frame = 0;
+let last;
+let time = 0;
+let vertical = false;
+let duration = 90;
+let previousCue;
+const toTimestamp = value => `${Math.floor(value/60)}:${String(Math.floor(value%60)).padStart(2,'0')}`;
+
+const buttons = chapters.map(chapter => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = chapter.label;
+  button.addEventListener('click', () => {
+    pause();
+    time = chapter[vertical ? 'tall' : 'wide'];
+    render();
+  });
+  navigation.append(button);
+  return button;
+});
+
+function render() {
+  drawGeometry(g,makeCanvas,canvas.width,canvas.height,time,vertical);
+  seek.value = time;
+  clock.textContent = `${toTimestamp(time)} / ${toTimestamp(duration)}`;
+  seek.setAttribute('aria-valuetext', toTimestamp(time));
+  const { cue } = cueAt(time,vertical);
+  if (cue === previousCue) return;
+  previousCue = cue;
+  instruction.textContent = cue.detail.trim();
+  buttons.forEach((button,index) => button.setAttribute('aria-current',chapters[index]===cue ? 'step' : 'false'));
+}
+
+function pause() {
+  playing = false;
+  cancelAnimationFrame(frame);
+  last = undefined;
+  play.textContent = '再生';
+}
+
+function tick(now) {
+  if (!playing) return;
+  if (last !== undefined) time = Math.min(duration,time+(now-last)/1000);
+  last = now;
+  render();
+  if (time < duration) frame = requestAnimationFrame(tick);
+  else pause();
+}
+
+function setEdition() {
+  vertical = edition.value === '30';
+  duration = vertical ? 30 : 90;
+  canvas.width = vertical ? 540 : 960;
+  canvas.height = vertical ? 960 : 540;
+  canvas.classList.toggle('geometry-tall',vertical);
+  seek.max = duration;
+  time = 0;
+  render();
+}
+
+try {
+  await loadMath(url => new Promise((resolve,reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = url;
+  }));
+  setEdition();
+  scene.querySelector('fieldset').disabled = false;
+} catch (error) {
+  scene.querySelector('fieldset').disabled = true;
+  instruction.textContent = '数式を読み込めませんでした。下の動画で視聴できます。';
+  console.error(error);
+}
+
+edition.addEventListener('change', () => { pause(); setEdition(); });
+seek.addEventListener('input', () => { pause(); time = Number(seek.value); render(); });
+play.addEventListener('click', () => {
+  if (playing) { pause(); return; }
+  if (time >= duration) time = 0;
+  playing = true;
+  play.textContent = '一時停止';
+  frame = requestAnimationFrame(tick);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });

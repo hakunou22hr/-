@@ -35,5 +35,8 @@ export const assets={
 "fundamental":{url:new URL('./math/m32.png',import.meta.url).href,width:12.175537109375,height:2.576171875},
 "intSymbol":{url:new URL('./math/m33.png',import.meta.url).href,width:1.25048828125,height:2.47216796875},
 "sumSymbol":{url:new URL('./math/m34.png',import.meta.url).href,width:1.694091796875,height:1.849853515625},
-"sine":{url:new URL('./math/m35.png',import.meta.url).href,width:2.216552734375,height:1.512451171875}
+"sine":{url:new URL('./math/m35.png',import.meta.url).href,width:2.216552734375,height:1.512451171875},
+"zero":{url:new URL('./math/m36.png',import.meta.url).href,width:0.75,height:1.449951171875},
+"upperZero":{url:new URL('./math/m37.png',import.meta.url).href,width:11.460693359375,height:1.512451171875},
+"lowerZero":{url:new URL('./math/m38.png',import.meta.url).href,width:11.24462890625,height:1.512451171875}
 };

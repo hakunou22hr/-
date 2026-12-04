@@ -27,7 +27,25 @@ assert.match(await page.locator('#orientation').textContent(), /左向き/);
 assert.match(await page.locator('#values').textContent(), /-0\.516/);
 assert.equal(await page.locator('#curves circle').count(), 2);
 mark('interactive'+width);
+const stage = page.locator('#geometry-stage');
+const animation = stage.locator('canvas');
+await stage.locator('fieldset:enabled').waitFor();
+await stage.getByRole('button', {name:'正負の項を相殺'}).click();
+assert.match(await stage.locator('#geometry-clock').textContent(), /^0:32/);
+assert.match(await stage.locator('#geometry-detail').textContent(), /打ち消し/);
+const still = await animation.evaluate(c => c.toDataURL());
+await stage.getByRole('button', {name:'再生',exact:true}).click();
+await page.waitForFunction(() => Number(document.querySelector('#geometry-stage input[type="range"]').value) > 32.2);
+await stage.getByRole('button', {name:'一時停止'}).click();
+assert.notEqual(await animation.evaluate(c => c.toDataURL()),still);
+await stage.locator('select').selectOption('30');
+assert.equal(await animation.getAttribute('width'),'540');
+await stage.getByRole('button', {name:'２つの解法が合流'}).click();
+assert.match(await stage.locator('#geometry-clock').textContent(), /^0:25/);
+mark('geometry-animation'+width);
 for (const [selector, duration, videoWidth, videoHeight] of [
+  ['#geometry-wide', 90, 1920, 1080],
+  ['#geometry-tall', 30, 1080, 1920],
   ['#live-wide', 90, 1920, 1080],
   ['#live-vertical', 30, 1080, 1920],
 ]) {
@@ -46,12 +64,15 @@ for (const [selector, duration, videoWidth, videoHeight] of [
 }
 await page.locator('[data-film-time="44"]').click();
 assert(Math.abs(await page.locator('#live-wide').evaluate(v => v.currentTime) - 44) < .1);
-const downloadLink = page.locator('#live-instagram-download');
-assert.equal(await downloadLink.getAttribute('download'), '');
-const mp4 = await page.request.get(new URL(await downloadLink.getAttribute('href'), page.url()).href,
-  {headers: {Range: 'bytes=0-31'}});
-assert([200,206].includes(mp4.status()));
-assert((await mp4.body()).subarray(0,32).toString().includes('ftyp'));
+for (const selector of ['#live-instagram-download', '#geometry a[download]']) {
+  for (const link of await page.locator(selector).all()) {
+    assert.equal(await link.getAttribute('download'), '');
+    const mp4 = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href,
+      {headers: {Range: 'bytes=0-31'}});
+    assert([200,206].includes(mp4.status()));
+    assert((await mp4.body()).subarray(0,32).toString().includes('ftyp'));
+  }
+}
 mark('live-action'+width);
 
 mark('embeds'+width);await page.locator('#films summary').click();await page.locator('[data-time="54"]').click();await page.waitForTimeout(500);await writeFile(out+'/diag-'+width+'.json',JSON.stringify({width,crumbs:[...crumbs],errors},null,2));assert.deepEqual(errors,[]);await page.screenshot({path:out+`/page-${width}.png`,fullPage:true});const original=page.locator('a.original');assert.equal(await original.getAttribute('href'),'https://youtu.be/UM8an6lsU70');const a=page.locator('#instagram-download');assert.equal(await a.getAttribute('href'),'https://youtu.be/BpYveguofC8');mark('links'+width);await page.close();}

@@ -15,7 +15,7 @@
     <h1>定積分と微分<br><span>２種類の解法</span></h1>
     <p>積の微分法と部分積分で、導関数を求めよう。</p>
     <div class="hero-formula" data-tex="F(x)=\int_0^x(x-t)\cos t\,dt"></div>
-    <nav aria-label="教材内の移動"><a href="#films">映画を見る</a><a href="#steps">式をたどる</a><a href="#graphs">グラフを動かす</a><a href="#practice">練習する</a></nav>
+    <nav aria-label="教材内の移動"><a href="#geometry">幾何学映画を見る</a><a href="#films">実写映画を見る</a><a href="#steps">式をたどる</a><a href="#graphs">グラフを動かす</a><a href="#practice">練習する</a></nav>
   </header>
   <section id="steps" aria-labelledby="steps-title">
     <h2 id="steps-title">式をたどる</h2>
@@ -87,8 +87,37 @@
       <p>上端の境界項は 0、下端の境界項は x なので、境界項の差は −x。</p>
     </details>
   </section>
+  <section id="geometry" aria-labelledby="geometry-title">
+    <h2 id="geometry-title">幾何学映画版</h2>
+    <div id="geometry-stage">
+      <canvas width="960" height="540" role="img" aria-label="積の微分法と部分積分を表す発光する幾何学アニメーション"></canvas>
+      <fieldset disabled>
+        <legend>アニメーションを操作する</legend>
+        <div class="geometry-controls">
+          <button type="button" id="geometry-play">再生</button>
+          <label>尺 <select><option value="90">横型90秒</option><option value="30">縦型30秒</option></select></label>
+          <output id="geometry-clock">0:00 / 1:30</output>
+        </div>
+        <label class="geometry-seek">再生位置 <input type="range" min="0" max="90" value="0" step="0.1"></label>
+        <nav aria-label="幾何学アニメーションの場面"></nav>
+      </fieldset>
+      <p id="geometry-detail" aria-live="polite">積分中は x を固定し、t を 0 から x まで動かす。</p>
+    </div>
+    <div class="split">
+      <article>
+        <h3>90秒版</h3>
+        <video id="geometry-wide" class="live-film" controls playsinline preload="metadata" aria-label="幾何学映画90秒" src="../../media/teisekibun-to-bibun/integral-geometry-90s.mp4"></video>
+        <p><a href="../../media/teisekibun-to-bibun/integral-geometry-90s.mp4" download>横型90秒版を保存</a></p>
+      </article>
+      <article>
+        <h3>Instagram用30秒版</h3>
+        <video id="geometry-tall" class="live-film live-film-vertical" controls playsinline preload="metadata" aria-label="幾何学映画30秒" src="../../media/teisekibun-to-bibun/integral-geometry-30s.mp4"></video>
+        <p><a href="../../media/teisekibun-to-bibun/integral-geometry-30s.mp4" download>縦型30秒版を保存</a></p>
+      </article>
+    </div>
+  </section>
   <section id="films" aria-labelledby="films-title">
-    <h2 id="films-title">映画版</h2>
+    <h2 id="films-title">実写映画版</h2>
     <h3>90秒版</h3>
     <video id="live-wide" class="live-film" controls playsinline preload="metadata" aria-label="実写版 90秒" src="../../media/teisekibun-to-bibun/integral-live-action-90s.mp4"></video>
     <p><a href="../../media/teisekibun-to-bibun/integral-live-action-90s.mp4" download>90秒版を保存（1920 × 1080）</a></p>
@@ -115,5 +144,6 @@
   </section>
 </main>
 <script type="module" src="./page.js"></script>
+<script type="module" src="./geometry/player.js"></script>
 </body>
 </html>

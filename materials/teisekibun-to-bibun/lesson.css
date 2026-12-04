@@ -68,3 +68,13 @@ summary { color: var(--cyan); min-height: 32px; padding-top: 4px; }
 .live-film { display: block; width: 100%; aspect-ratio: 16 / 9; background: #07151c; border-radius: 8px; }
 .live-film-vertical { max-width: 330px; aspect-ratio: 9 / 16; }
 #films nav { margin-bottom: 18px; }
+
+#geometry-stage { margin-bottom: 1.5rem; }
+#geometry-stage canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid #435485; background: #080819; }
+#geometry-stage canvas.geometry-tall { max-width: 330px; margin-inline: auto; }
+#geometry-stage fieldset { margin: 1rem 0; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+.geometry-controls { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; }
+.geometry-controls select { color: var(--ink); background: #183741; font: inherit; padding: .45rem; border: 1px solid #557484; border-radius: 4px; }
+.geometry-seek { display: flex; align-items: center; gap: 12px; }
+.geometry-seek input { min-width: 0; width: 100%; }
+#geometry-stage button[aria-current="step"] { border-color: var(--gold); color: var(--gold); }

@@ -28,4 +28,7 @@ partial:String.raw`\frac{\partial}{\partial x}\bigl((x-t)\cos t\bigr)=\cos t`,
 kernel:String.raw`f(x,t)=(x-t)\cos t`,
 fundamental:String.raw`\int_0^x\cos t\,dt=[\sin t]_0^x=\sin x`,
 intSymbol:String.raw`\int`,sumSymbol:String.raw`\sum`,sine:String.raw`\sin x`,
+zero:String.raw`0`,
+upperZero:String.raw`t=x:\quad (x-x)\sin x=0`,
+lowerZero:String.raw`t=0:\quad (x-0)\sin 0=0`,
 };
