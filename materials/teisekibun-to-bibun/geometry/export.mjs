@@ -17,7 +17,7 @@ const [duration,width,height] = editions[mode];
 const vertical = mode === 'tall';
 const logicalWidth = width/2;
 const logicalHeight = height/2;
-const scale = 1.5;
+const scale = 1.25;
 const canvas = createCanvas(logicalWidth*scale,logicalHeight*scale);
 const g = canvas.getContext('2d');
 g.scale(scale,scale);

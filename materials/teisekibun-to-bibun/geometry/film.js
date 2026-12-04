@@ -1,5 +1,6 @@
 import { drawMath, mathMetrics } from '../math.js';
 import { cueAt } from './story.js';
+import { drawCursor, drawDigital } from './digital.js';
 
 const palette = {
   gold: '#ffcf77', cyan: '#76e9ff', orchid: '#d9a2ff', mint: '#9af3be',
@@ -22,75 +23,6 @@ function line(g, x, y, tx, ty) {
   g.stroke();
 }
 
-function polygon(g, cx, cy, radius, squash, spin, sides) {
-  g.beginPath();
-  for (let i = 0; i < sides; i++) {
-    const a = TAU * i / sides + spin;
-    const x = cx + Math.cos(a) * radius;
-    const y = cy + Math.sin(a) * radius * squash;
-    if (i === 0) g.moveTo(x, y);
-    else g.lineTo(x, y);
-  }
-  g.closePath();
-  g.stroke();
-}
-
-function atmosphere(g, w, h, t, id, p) {
-  const [first, second] = themes[id].map(color => palette[color]);
-  const cx = w * (.5 + .065 * Math.sin(t * .22));
-  const cy = h * .41;
-  g.fillStyle = '#080819';
-  g.fillRect(0, 0, w, h);
-  for (const [x, y, color] of [[w*.12,h*.23,second],[w*.91,h*.69,first]]) {
-    const light = g.createRadialGradient(x,y,0,x,y,w*.68);
-    light.addColorStop(0,color+'39');
-    light.addColorStop(1,color+'00');
-    g.fillStyle = light;
-    g.fillRect(0,0,w,h);
-  }
-
-  // Each polygon is a section of a rotating prism. Perspective changes as it approaches.
-  const sides = id === 'split' || id === 'parts' ? 3 : id === 'bounds' ? 4 : 6;
-  for (let i = 0; i < 16; i++) {
-    const z = ((i * .0625 + t * .105) % 1 + 1) % 1;
-    const r = w * (.08 + 1.02 * z ** 2.7);
-    const drift = id === 'split' ? w * .23 * Math.sin(z * 3) * (i % 2 ? 1 : -1) * ease(p * 2) : 0;
-    const color = i % 2 ? first : second;
-    g.strokeStyle = color;
-    g.lineWidth = 7 * z + .7;
-    g.globalAlpha = .12 * Math.sin(Math.PI * z);
-    polygon(g,cx+drift,cy,r,.76,t*.17+z*.9,sides);
-    g.lineWidth = 1.35;
-    g.globalAlpha *= 3.1;
-    polygon(g,cx+drift,cy,r,.76,t*.17+z*.9,sides);
-  }
-
-  // A moving projected mesh gives the lower half a continuous horizon.
-  g.strokeStyle = second;
-  g.lineWidth = 1;
-  g.globalAlpha = .25;
-  for (let i = -12; i <= 12; i++) line(g,cx+i*8,cy,cx+i*w*.105,h);
-  for (let i = 0; i < 13; i++) {
-    const z = (i / 13 + t*.14) % 1;
-    const y = cy + (h-cy)*z*z;
-    line(g, 0, y, w, y);
-  }
-
-  // Persistent trajectories travel in depth. No random state depends on the frame order.
-  for (let i = 0; i < 83; i++) {
-    const a = i * 2.399963;
-    const z = (i * .618034 + t * (.16 + (i%7)*.009)) % 1;
-    const r = w * (.075 + .74*z*z);
-    const x = cx + Math.cos(a + t*.05)*r;
-    const y = cy + Math.sin(a + t*.05)*r*.85;
-    g.globalAlpha = Math.sin(Math.PI*z) * .67;
-    g.strokeStyle = i%3 ? first : second;
-    g.lineWidth = .75 + 1.6*z;
-    line(g, x, y, x + Math.cos(a) * (2+16*z), y + Math.sin(a)*(2+16*z));
-  }
-  g.globalAlpha = 1;
-}
-
 function spark(g, x, y, t, color, size) {
   const p = clamp(t);
   if (p <= 0 || p >= 1) return;
@@ -101,7 +33,9 @@ function spark(g, x, y, t, color, size) {
     const r = (.26 + (i % 13)*.062) * size * ease(p);
     const s = (1+i%3)*(1-p);
     g.globalAlpha = (1-p)*.9;
-    g.fillRect(x+Math.cos(a)*r,y+Math.sin(a)*r*.63,s,s);
+    const px = Math.round((x+Math.cos(a)*r)/7)*7;
+    const py = Math.round((y+Math.sin(a)*r*.63)/7)*7;
+    g.fillRect(px,py,s+1,s+1);
   }
   g.restore();
 }
@@ -145,21 +79,25 @@ function sinePlot(g, x, y, w, h, p, phase) {
   g.restore();
 }
 
-export function drawGeometry(g, makeCanvas, w, h, time, vertical=false) {
+export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=null) {
   const {cue, progress:p, elapsed} = cueAt(time,vertical);
   const {id} = cue;
   const cx = w/2;
   const theme = palette[themes[id][0]];
-  atmosphere(g,w,h,time,id,p);
+  const colors = themes[id].map(color=>palette[color]);
+  drawDigital(g,w,h,time,id,p,colors,pointer,vertical);
 
   const panel = {x:w*.06, y:h*(vertical?.26:.235), width:w*.88, height:h*(vertical?.54:.56)};
-  g.fillStyle='#0b0d2292';
-  g.strokeStyle=theme+'83';
+  g.fillStyle='#040b1de0';
+  g.strokeStyle=theme+'ba';
   g.lineWidth=1.2;
   g.beginPath();
-  g.roundRect(panel.x,panel.y,panel.width,panel.height,18);
+  const a=panel.x, b=panel.y, c=a+panel.width, d=b+panel.height, cut=14;
+  g.moveTo(a+cut,b);g.lineTo(c-cut,b);g.lineTo(c,b+cut);g.lineTo(c,d-cut);
+  g.lineTo(c-cut,d);g.lineTo(a+cut,d);g.lineTo(a,d-cut);g.lineTo(a,b+cut);g.closePath();
   g.fill();
   g.stroke();
+  drawCursor(g,w,h,pointer,colors);
   const track = p * (panel.width-52);
   g.fillStyle = theme;
   g.fillRect(panel.x+26,panel.y+panel.height-14,track,2);
