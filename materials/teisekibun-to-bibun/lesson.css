@@ -64,3 +64,7 @@ summary { color: var(--cyan); min-height: 32px; padding-top: 4px; }
   section { padding-inline: 12px; }
   article, details { padding-inline: 9px; }
 }
+
+.live-film { display: block; width: 100%; aspect-ratio: 16 / 9; background: #07151c; border-radius: 8px; }
+.live-film-vertical { max-width: 330px; aspect-ratio: 9 / 16; }
+#films nav { margin-bottom: 18px; }

@@ -118,3 +118,11 @@ document.querySelectorAll('[data-time]').forEach((button) => {
     frame.scrollIntoView({ block: 'center' });
   };
 });
+
+const liveFilm = document.querySelector('#live-wide');
+document.querySelectorAll('[data-film-time]').forEach((button) => {
+  button.onclick = () => {
+    liveFilm.currentTime = Number(button.dataset.filmTime);
+    liveFilm.scrollIntoView({ block: 'center' });
+  };
+});
