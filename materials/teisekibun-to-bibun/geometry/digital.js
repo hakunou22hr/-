@@ -23,69 +23,6 @@ function luminous(g, points, hue, width=1.4) {
   polyline(g,points);
 }
 
-export function drawDigital(g,w,h,t,id,p,colors,pointer,vertical) {
-  const passage = id === 'tunnel';
-  const split = id === 'split' ? p : id === 'cancel' || id === 'result' ? 1-p : .22;
-  const cx = w*(.50 + (pointer ? (pointer.x-.5)*.13 : .055*Math.sin(t*.54)));
-  const cy = h*(.44 + (pointer ? (pointer.y-.5)*.1 : .032*Math.sin(t*.41)));
-  g.fillStyle='#03071a';
-  g.fillRect(0,0,w,h);
-  const wash=g.createRadialGradient(cx,cy,0,cx,cy,w*.69);
-  wash.addColorStop(0,passage?'#2a3d78':'#172850');
-  wash.addColorStop(1,'#03071a');
-  g.fillStyle=wash;
-  g.fillRect(0,0,w,h);
-
-  // Rectangular apertures recede in perspective and pass the camera one by one.
-  const travel = passage ? t*2.65+p*p*2 : t*.72;
-  const span = Math.max(w,h);
-  for (let i=15;i>=0;i--) {
-    const z=1+((i+16-travel%1)%16)*.67;
-    const radius=span*.72/z;
-    const x=cx+radius*.24*Math.sin(z*.71+t*.26);
-    const y=cy+radius*.08*Math.cos(z+t*.43);
-    const rx=radius*(vertical?.73:1.08);
-    const ry=radius*(vertical?1.14:.70);
-    const corner=Math.min(rx,ry)*.23;
-    const color=colors[i%2];
-    const edge=[[x-rx+corner,y-ry],[x+rx-corner,y-ry],[x+rx,y-ry+corner],[x+rx,y+ry-corner],[x+rx-corner,y+ry],[x-rx+corner,y+ry],[x-rx,y+ry-corner],[x-rx,y-ry+corner],[x-rx+corner,y-ry]];
-    g.globalAlpha=passage?.89:.35;
-    luminous(g,edge,color,Math.min(4,1+radius/240));
-    g.fillStyle=color;
-    g.fillRect(x-rx-2,y-corner,4,Math.max(2,corner*.32));
-    g.fillRect(x+rx-2,y+corner,4,Math.max(2,corner*.32));
-  }
-  g.globalAlpha=1;
-
-  // The side rails separate when the integrand is split, then converge at cancellation.
-  const dim=passage?.76:.50;
-  g.globalAlpha=dim;
-  for(let side=-1;side<=1;side+=2){
-    const color=colors[side===-1?0:1];
-    for(let k=0;k<5;k++){
-      const dx=w*(.03+k*.025+split*.10);
-      const y=h*(.16+k*.055);
-      luminous(g,[[cx+side*dx,cy], [cx+side*dx*1.55,y],[cx+side*w*.37,y],[cx+side*w*.42,y+h*.10],[cx+side*w*.65,y+h*.10]],color,1.15);
-    }
-  }
-  g.globalAlpha=1;
-
-  for(let i=0;i<54;i++){
-    const z=(i*.618034+t*(passage?.52:.22))%1;
-    const a=i*2.39996+t*.12;
-    const r=span*(.06+z*z*.75);
-    const x=cx+Math.cos(a)*r;
-    const y=cy+Math.sin(a)*r;
-    g.fillStyle=colors[i%2]+(i%3?'a0':'e0');
-    const size=1+z*3;
-    g.fillRect(x,y,size*(passage?3:1),size);
-  }
-  if (passage && p<.20) {
-    g.fillStyle=`rgba(200,235,255,${.48*(1-p/.20)})`;
-    g.fillRect(0,0,w,h);
-  }
-}
-
 export function drawCursor(g,w,h,pointer,colors) {
   if(!pointer) return;
   const x=pointer.x*w, y=pointer.y*h;
@@ -102,7 +39,7 @@ export function drawCursor(g,w,h,pointer,colors) {
 function makePlane(g,x,y,width,height,minX,maxX,minY,maxY,xLabel,yLabel) {
   const X=v=>x+width*(v-minX)/(maxX-minX);
   const Y=v=>y+height*(maxY-v)/(maxY-minY);
-  g.fillStyle='#061125e8';
+  g.fillStyle='#061125eb';
   g.fillRect(x,y,width,height);
   g.lineWidth=1;
   for(let i=0;i<=8;i++){
@@ -124,6 +61,13 @@ function makePlane(g,x,y,width,height,minX,maxX,minY,maxY,xLabel,yLabel) {
   g.fillText(xLabel,x+width-5,y+height-5);
   g.textAlign='left';
   g.fillText(yLabel,x+8,y+19);
+  g.font='12px "Noto Sans CJK JP", sans-serif';
+  g.fillStyle='#b5deeea9';
+  for (const [value,label] of [[0,'0'],[Math.PI/2,'π/2'],[Math.PI,'π'],[3*Math.PI/2,'3π/2'],[2*Math.PI,'2π']]) {
+    if(value>maxX+.001)continue;
+    g.textAlign=value===0?'left':value>=maxX-.001?'right':'center';
+    g.fillText(label,X(value)+(value===0?3:value>=maxX-.001?-15:0),y+height-5);
+  }
   return {X,Y,x,y,width,height};
 }
 
@@ -188,6 +132,14 @@ export function linkedScene(g,w,h,time,progress,pointer,vertical) {
   luminous(g,[[a.X(left),a.Y(y+slope*(left-x))],[a.X(right),a.Y(y+slope*(right-x))]],PINK,2);
   verticalMarker(g,a,x,y,CYAN);
   verticalMarker(g,b,x,slope,CYAN);
+  g.save();
+  g.setLineDash([4,5]);
+  g.globalAlpha=.65;
+  g.strokeStyle=CYAN;
+  g.lineWidth=1;
+  if(vertical) polyline(g,[[a.X(x),a.y+a.height],[b.X(x),b.y]]);
+  else polyline(g,[[a.x+a.width,a.y+a.height*.61],[b.x,b.y+b.height*.61]]);
+  g.restore();
   g.fillStyle=GOLD;
   g.textAlign='center';
   g.font='600 20px "Noto Sans CJK JP", sans-serif';

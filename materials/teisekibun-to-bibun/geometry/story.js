@@ -8,7 +8,7 @@ export const chapters = [
   { id: 'parts', label: '② 部分積分', detail: 'x−t を微分すると −1、cos t を積分すると sin t。', wide: 42, tall: 13 },
   { id: 'bounds', label: '上下の境界を評価', detail: '(x−x) sin x と x sin 0 はどちらもゼロ。−cos t の値の差が残る。', wide: 54, tall: 17 },
   { id: 'differentiate', label: '積分結果から微分', detail: 'F(x) = 1−cos x を x で微分すると sin x。', wide: 69, tall: 22 },
-  { id: 'result', label: '２つの解法が合流', detail: 'どちらの解法でも F′(x) = sin x。上の曲線の接線の傾きが、下の曲線の同じ x の高さになる。', wide: 78, tall: 25 },
+  { id: 'result', label: '２つの解法が合流', detail: 'どちらの解法でも F′(x) = sin x。F の接線の傾きが、F′ の同じ x における高さになる。', wide: 78, tall: 25 },
 ];
 
 export function cueAt(time, vertical = false) {

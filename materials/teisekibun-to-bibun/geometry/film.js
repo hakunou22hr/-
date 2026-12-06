@@ -1,13 +1,15 @@
 import { drawMath, mathMetrics } from '../math.js';
 import { cueAt } from './story.js';
-import { areaScene, drawCursor, drawDigital, linkedScene } from './digital.js';
+import { areaScene, drawCursor, linkedScene } from './digital.js';
+import { drawSpace } from './space.js';
+import { glyphFlight } from './glyphs.js';
 
 const palette = {
   gold: '#ffcf77', cyan: '#76e9ff', orchid: '#d9a2ff', mint: '#9af3be',
   orange: '#ff9b92', white: '#f4f8ff', blue: '#819dff',
 };
 const themes = {
-  classroom: ['cyan', 'orchid'], tunnel: ['cyan', 'orchid'],
+  classroom: ['cyan', 'orchid'], tunnel: ['gold', 'cyan'],
   origin: ['cyan', 'orchid'], split: ['cyan', 'gold'], product: ['blue', 'cyan'],
   cancel: ['orange', 'cyan'], parts: ['mint', 'cyan'], bounds: ['orchid', 'mint'],
   differentiate: ['mint', 'gold'], result: ['gold', 'orchid'],
@@ -39,7 +41,7 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
   const cx = w/2;
   const theme = palette[themes[id][0]];
   const colors = themes[id].map(color=>palette[color]);
-  drawDigital(g,w,h,time,id,p,colors,pointer,vertical);
+  drawSpace(g,w,h,time,id,p,colors,pointer,vertical);
   if (id === 'classroom' || id === 'tunnel') {
     if (pointer) drawCursor(g,w,h,pointer,colors);
     return;
@@ -52,26 +54,31 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     g.font='600 24px "Noto Sans CJK JP", sans-serif';
     g.fillText(cue.label,cx,h*.128,w*.84);
     const size=Math.min(42,w*.79/mathMetrics(key,1).width);
+    const arrival=between(p,.02,.39);
+    if(id==='result' && arrival>0 && arrival<1){
+      glyphFlight(g,makeCanvas,key,{x:cx,y:h*.246,size,toX:cx,toY:h*.32,progress:arrival,color,reverse:true});
+    }
+    g.save();
+    g.globalAlpha=id==='result'?between(p,.26,.47):1;
+    g.shadowBlur=17;
+    g.shadowColor=color+'a4';
     drawMath(g,makeCanvas,key,cx,h*.246,size,color);
+    g.restore();
     if (id === 'origin') areaScene(g,w,h,elapsed,pointer,vertical);
     else linkedScene(g,w,h,elapsed,p,pointer,vertical);
     return;
   }
 
-  const panel = {x:w*.06, y:h*(vertical?.26:.235), width:w*.88, height:h*(vertical?.54:.56)};
-  g.fillStyle='#040b1de0';
-  g.strokeStyle=theme+'ba';
-  g.lineWidth=1.2;
-  g.beginPath();
-  const a=panel.x, b=panel.y, c=a+panel.width, d=b+panel.height, cut=14;
-  g.moveTo(a+cut,b);g.lineTo(c-cut,b);g.lineTo(c,b+cut);g.lineTo(c,d-cut);
-  g.lineTo(c-cut,d);g.lineTo(a+cut,d);g.lineTo(a,d-cut);g.lineTo(a,b+cut);g.closePath();
-  g.fill();
-  g.stroke();
+  const veil=g.createLinearGradient(0,h*.23,0,h*.78);
+  veil.addColorStop(0,'#03091500');
+  veil.addColorStop(.25,'#030915ad');
+  veil.addColorStop(.8,'#030915bd');
+  veil.addColorStop(1,'#03091500');
+  g.fillStyle=veil;
+  g.fillRect(0,h*.23,w,h*.55);
   drawCursor(g,w,h,pointer,colors);
-  const track = p * (panel.width-52);
-  g.fillStyle = theme;
-  g.fillRect(panel.x+26,panel.y+panel.height-14,track,2);
+  g.fillStyle=theme+'ba';
+  g.fillRect(w*.08,h*.906,p*w*.84,1.6);
 
   g.textAlign='center';
   g.fillStyle=theme;
@@ -83,8 +90,8 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     const fit = Math.min(size*scale,limit/mathMetrics(key,1).width);
     g.save();
     g.globalAlpha = clamp(alpha)*fade;
-    g.shadowBlur = 8;
-    g.shadowColor = palette[color]+'7a';
+    g.shadowBlur = vertical ? 11 : 15;
+    g.shadowColor = palette[color]+'b0';
     drawMath(g,makeCanvas,key,x,h*y,fit,palette[color]);
     g.restore();
   }
@@ -112,8 +119,16 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     const travel=between(p,.16,.57);
     const vanish=between(p,.52,.66);
     formula('leftDerivative',cx,.394,'white');
-    formula('plus',cx-w*(.16-.12*travel),.555,'orange',1,1-vanish,w*.29);
-    formula('minus',cx+w*(.16-.12*travel),.555,'cyan',1,1-vanish,w*.29);
+    const flight=between(p,.27,.70);
+    const dissolving=between(p,.27,.39);
+    formula('plus',cx-w*(.16-.055*travel),.555,'orange',1,1-dissolving,w*.29);
+    formula('minus',cx+w*(.16-.055*travel),.555,'cyan',1,1-dissolving,w*.29);
+    if(flight>0&&flight<1){
+      for(const [key,side,color] of [['plus',-1,'orange'],['minus',1,'cyan']]){
+        const fit=Math.min(size,w*.29/mathMetrics(key,1).width);
+        glyphFlight(g,makeCanvas,key,{x:cx+side*w*.149,y:h*.555,size:fit,toX:cx,toY:h*.555,progress:flight,color:palette[color]});
+      }
+    }
     spark(g,cx,h*.555,(p-.52)*2.2,palette.gold,w*.30);
     formula('zero',cx,.555,'gold',1,vanish*(1-between(p,.72,.82)));
     formula('result',cx,.587,'gold',1,between(p,.69,.91));
