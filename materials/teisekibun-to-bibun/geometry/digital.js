@@ -1,137 +1,195 @@
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const CYAN = '#57eaff';
+const PINK = '#fc57b4';
+const GOLD = '#ffd174';
+const GREEN = '#85ffc5';
+const plotFraction = (pointer, left, width) => Math.max(0,Math.min(1,(pointer.x-left)/width));
 
-function trace(g, points) {
+function polyline(g, points) {
   g.beginPath();
-  points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  for (let i = 0; i < points.length; i++) {
+    const [x,y] = points[i];
+    if (i) g.lineTo(x,y);
+    else g.moveTo(x,y);
+  }
   g.stroke();
 }
 
-function offsetPoint(points, progress) {
-  const lengths = points.slice(1).map(([x,y],i) => Math.abs(x-points[i][0])+Math.abs(y-points[i][1]));
-  let distance = progress * lengths.reduce((a,b) => a+b,0);
-  for (const [i,length] of lengths.entries()) {
-    if (length > 0 && distance <= length) {
-      const [x,y] = points[i];
-      const [tx,ty] = points[i+1];
-      return [x+(tx-x)*distance/length,y+(ty-y)*distance/length,tx!==x];
-    }
-    distance -= length;
-  }
-  return [...points.at(-1),true];
-}
-
-function packet(g, path, fraction, accent) {
-  const [x,y,horizontal] = offsetPoint(path,fraction);
-  const width = horizontal ? 20 : 5;
-  const height = horizontal ? 5 : 20;
-  g.fillStyle = accent+'30';
-  g.fillRect(x-width/2-4,y-height/2-4,width+8,height+8);
-  g.fillStyle = accent;
-  g.fillRect(x-width/2,y-height/2,width,height);
-  g.fillStyle = '#edfcff';
-  g.fillRect(x-1,y-1,3,3);
-}
-
-function terminals(g,w,h,t,p,colors,active) {
-  const pitch = Math.max(13,Math.floor(w/49));
-  const columns = Math.floor(w/pitch) + 1;
-  const rows = Math.floor(h/pitch) + 1;
-  for (let row=0;row<rows;row++) {
-    const cy = row*pitch+2;
-    for (let col=0;col<columns;col++) {
-      const cx = col*pitch+2;
-      const side = col<columns/2 ? 0 : 1;
-      const edge = col<columns*.16 || col>columns*.84 || row<rows*.15 || row>rows*.83;
-      const hash = (col*17 + row*23 + (col^row)*7) % 97;
-      const cursor = active ? Math.abs(cx-active[0])+Math.abs(cy-active[1]) : Infinity;
-      const charge = cursor < pitch*6 && ((col+row+Math.floor(t*10))%3 !== 1);
-      const train = (row + (side ? -1 : 1)*Math.floor(t*12) + 4000) % 19;
-      const hot = edge && (train<3 && hash<52 || hash<5);
-      if (charge || hot) {
-        const size=charge ? pitch-3 : hash<13 ? pitch-4 : 5;
-        g.fillStyle = colors[side]+(charge ? '78' : train===0 ? '68' : '38');
-        g.fillRect(cx-size/2,cy-size/2,size,size);
-        if (hash<20 || charge) {
-          g.fillStyle = colors[side]+'af';
-          g.fillRect(cx-2,cy-2,4,4);
-        }
-      } else if (hash<53) {
-        g.fillStyle = edge ? '#2773a951' : '#1b50775c';
-        g.fillRect(cx,cy,hash%4===0 ? 4 : 2,2);
-      }
-    }
-  }
-  // Thin offset perimeter rails keep movement legible behind the central formula.
-  for(let k=0;k<2;k++){
-    const y=h*(k===0?.14:.84);
-    const lit=Math.floor(14*((p+k*.25)%1));
-    for(let i=0;i<14;i++){
-      g.fillStyle=colors[k]+(i===lit?'dc':i%3===0?'65':'32');
-      const x=w*(.14+i*.052);
-      g.fillRect(x,y,w*.036,2);
-      if(i%4===0)g.fillRect(x,y-3,2,8);
-    }
-  }
+function luminous(g, points, hue, width=1.4) {
+  g.strokeStyle = hue+'22';
+  g.lineWidth = width*5;
+  polyline(g,points);
+  g.strokeStyle = hue+'cb';
+  g.lineWidth = width;
+  polyline(g,points);
 }
 
 export function drawDigital(g,w,h,t,id,p,colors,pointer,vertical) {
-  g.fillStyle='#030814';
+  const passage = id === 'tunnel';
+  const split = id === 'split' ? p : id === 'cancel' || id === 'result' ? 1-p : .22;
+  const cx = w*(.50 + (pointer ? (pointer.x-.5)*.13 : .055*Math.sin(t*.54)));
+  const cy = h*(.44 + (pointer ? (pointer.y-.5)*.1 : .032*Math.sin(t*.41)));
+  g.fillStyle='#03071a';
   g.fillRect(0,0,w,h);
-  for(let i=0;i<2;i++){
-    const x=w*(i===0?.09:.91);
-    const y=h*(i===0?.20:.81);
-    const wash=g.createRadialGradient(x,y,0,x,y,w*.64);
-    wash.addColorStop(0,colors[i]+'30');
-    wash.addColorStop(1,colors[i]+'00');
-    g.fillStyle=wash;
+  const wash=g.createRadialGradient(cx,cy,0,cx,cy,w*.69);
+  wash.addColorStop(0,passage?'#2a3d78':'#172850');
+  wash.addColorStop(1,'#03071a');
+  g.fillStyle=wash;
+  g.fillRect(0,0,w,h);
+
+  // Rectangular apertures recede in perspective and pass the camera one by one.
+  const travel = passage ? t*2.65+p*p*2 : t*.72;
+  const span = Math.max(w,h);
+  for (let i=15;i>=0;i--) {
+    const z=1+((i+16-travel%1)%16)*.67;
+    const radius=span*.72/z;
+    const x=cx+radius*.24*Math.sin(z*.71+t*.26);
+    const y=cy+radius*.08*Math.cos(z+t*.43);
+    const rx=radius*(vertical?.73:1.08);
+    const ry=radius*(vertical?1.14:.70);
+    const corner=Math.min(rx,ry)*.23;
+    const color=colors[i%2];
+    const edge=[[x-rx+corner,y-ry],[x+rx-corner,y-ry],[x+rx,y-ry+corner],[x+rx,y+ry-corner],[x+rx-corner,y+ry],[x-rx+corner,y+ry],[x-rx,y+ry-corner],[x-rx,y-ry+corner],[x-rx+corner,y-ry]];
+    g.globalAlpha=passage?.89:.35;
+    luminous(g,edge,color,Math.min(4,1+radius/240));
+    g.fillStyle=color;
+    g.fillRect(x-rx-2,y-corner,4,Math.max(2,corner*.32));
+    g.fillRect(x+rx-2,y+corner,4,Math.max(2,corner*.32));
+  }
+  g.globalAlpha=1;
+
+  // The side rails separate when the integrand is split, then converge at cancellation.
+  const dim=passage?.76:.50;
+  g.globalAlpha=dim;
+  for(let side=-1;side<=1;side+=2){
+    const color=colors[side===-1?0:1];
+    for(let k=0;k<5;k++){
+      const dx=w*(.03+k*.025+split*.10);
+      const y=h*(.16+k*.055);
+      luminous(g,[[cx+side*dx,cy], [cx+side*dx*1.55,y],[cx+side*w*.37,y],[cx+side*w*.42,y+h*.10],[cx+side*w*.65,y+h*.10]],color,1.15);
+    }
+  }
+  g.globalAlpha=1;
+
+  for(let i=0;i<54;i++){
+    const z=(i*.618034+t*(passage?.52:.22))%1;
+    const a=i*2.39996+t*.12;
+    const r=span*(.06+z*z*.75);
+    const x=cx+Math.cos(a)*r;
+    const y=cy+Math.sin(a)*r;
+    g.fillStyle=colors[i%2]+(i%3?'a0':'e0');
+    const size=1+z*3;
+    g.fillRect(x,y,size*(passage?3:1),size);
+  }
+  if (passage && p<.20) {
+    g.fillStyle=`rgba(200,235,255,${.48*(1-p/.20)})`;
     g.fillRect(0,0,w,h);
   }
-  const active=pointer && [pointer.x*w,pointer.y*h];
-  terminals(g,w,h,t,p,colors,active);
-
-  const routing = id==='split' ? 1 : id==='cancel' || id==='result' ? -1 : 0;
-  const seam = h*(vertical?.48:.50);
-  const center = w/2;
-  for (let i=0;i<10;i++) {
-    const left = i<5;
-    const k = i%5;
-    const s = left ? -1 : 1;
-    const color = colors[left?0:1];
-    const edge = left ? 0 : w;
-    const x = center+s*w*(.19+k*.048);
-    const enter = h*(.16+k*.058);
-    const exit = h*(.82-k*.038);
-    const approach = routing === 1 ? .28 + p*.19 : routing === -1 ? .27*(1-p)+.025 : .22;
-    const target = center+s*w*approach;
-    const path = [[edge,enter],[x,enter],[x,seam],[target,seam],[target,exit],[edge,exit]];
-    g.lineWidth = k%2===0 ? 2 : 1;
-    g.strokeStyle = color+(k%2===0?'98':'55');
-    trace(g,path);
-    const tick = (t*(.4+k*.026)+k*.19) % 1;
-    packet(g,path,routing===1 ? 1-tick : tick,color);
-    if(k%2===0)packet(g,path,(tick+.48)%1,color);
-  }
-
 }
 
 export function drawCursor(g,w,h,pointer,colors) {
-  if (pointer) {
-    const px=pointer.x*w;
-    const py=pointer.y*h;
-    const q = 12;
-    const x = clamp(Math.round(px/q)*q,0,w);
-    const y = clamp(Math.round(py/q)*q,0,h);
-    const accent = colors[x<w/2?0:1];
-    g.strokeStyle=accent+'9a';
-    g.lineWidth=1;
-    trace(g,[[0,y],[x,y],[x,h]]);
-    trace(g,[[x,0],[x,y],[w,y]]);
-    for(let n=1;n<=3;n++){
-      const r=10+n*12;
-      g.strokeStyle=accent+(n===1?'bb':'60');
-      g.strokeRect(x-r,y-r,r*2,r*2);
-    }
-    g.fillStyle='#ecffff';
-    g.fillRect(x-2,y-2,4,4);
+  if(!pointer) return;
+  const x=pointer.x*w, y=pointer.y*h;
+  const c=colors[x<w/2?0:1];
+  g.strokeStyle=c+'7c';
+  g.lineWidth=1;
+  polyline(g,[[0,y],[w,y]]);
+  polyline(g,[[x,0],[x,h]]);
+  g.strokeRect(x-11,y-11,22,22);
+  g.fillStyle=c;
+  g.fillRect(x-2,y-2,4,4);
+}
+
+function makePlane(g,x,y,width,height,minX,maxX,minY,maxY,xLabel,yLabel) {
+  const X=v=>x+width*(v-minX)/(maxX-minX);
+  const Y=v=>y+height*(maxY-v)/(maxY-minY);
+  g.fillStyle='#061125e8';
+  g.fillRect(x,y,width,height);
+  g.lineWidth=1;
+  for(let i=0;i<=8;i++){
+    const a=x+i*width/8;
+    g.strokeStyle=i%2?'#15517c62':'#277aaa76';
+    polyline(g,[[a,y],[a,y+height]]);
   }
+  for(let i=0;i<=4;i++){
+    const a=y+i*height/4;
+    g.strokeStyle='#1b65947c';
+    polyline(g,[[x,a],[x+width,a]]);
+  }
+  g.strokeStyle='#9dcce1b9';
+  if(minX<=0&&maxX>=0)polyline(g,[[X(0),y],[X(0),y+height]]);
+  if(minY<=0&&maxY>=0)polyline(g,[[x,Y(0)],[x+width,Y(0)]]);
+  g.fillStyle='#b5deee';
+  g.font='15px "Noto Sans CJK JP", sans-serif';
+  g.textAlign='right';
+  g.fillText(xLabel,x+width-5,y+height-5);
+  g.textAlign='left';
+  g.fillText(yLabel,x+8,y+19);
+  return {X,Y,x,y,width,height};
+}
+
+function curve(g,plane,left,right,fn,color,width=2.3) {
+  const points=Array.from({length:97},(_,i)=>{
+    const t=left+(right-left)*i/96;
+    return [plane.X(t),plane.Y(fn(t))];
+  });
+  luminous(g,points,color,width);
+}
+
+function verticalMarker(g,plane,t,value,color) {
+  const x=plane.X(t),y=plane.Y(value);
+  luminous(g,[[x,plane.y],[x,plane.y+plane.height]],color,1.3);
+  g.fillStyle=color;
+  g.fillRect(x-4,y-4,8,8);
+  g.fillStyle='#fff';
+  g.fillRect(x-1,y-1,2,2);
+}
+
+export function areaScene(g,w,h,time,pointer,vertical) {
+  const tMax=2*Math.PI;
+  const x=pointer ? tMax*plotFraction(pointer,.105,.79) : 3.05+2.66*Math.sin(time*.80);
+  // F(x) is signed area. Fill each cosine-sign region separately.
+  const plane=makePlane(g,w*.105,h*.38,w*.79,h*(vertical?.34:.36),0,tMax,-4,6.4,'t','(x−t) cos t');
+  const fn=t=>(x-t)*Math.cos(t);
+  const cuts=[0,Math.PI/2,3*Math.PI/2,x].filter((v,i,a)=>i===0||i===a.length-1||v<x);
+  for(let j=0;j<cuts.length-1;j++){
+    const a=cuts[j], b=cuts[j+1];
+    g.beginPath();
+    g.moveTo(plane.X(a),plane.Y(0));
+    for(let i=0;i<=30;i++){
+      const t=a+(b-a)*i/30;
+      g.lineTo(plane.X(t),plane.Y(fn(t)));
+    }
+    g.lineTo(plane.X(b),plane.Y(0));
+    g.closePath();
+    g.fillStyle=Math.cos((a+b)/2)>0?'#46e4ff72':'#fc57b48e';
+    g.fill();
+  }
+  curve(g,plane,0,x,fn,CYAN);
+  verticalMarker(g,plane,x,0,GOLD);
+  g.fillStyle=GOLD;
+  g.textAlign='center';
+  g.font='600 20px "Noto Sans CJK JP", sans-serif';
+  g.fillText(`x = ${x.toFixed(2)}　　符号付き面積 F(x) = ${(1-Math.cos(x)).toFixed(2)}`,w*.5,h*.82,w*.84);
+}
+
+export function linkedScene(g,w,h,time,progress,pointer,vertical) {
+  const end=2*Math.PI;
+  const x=pointer ? end*plotFraction(pointer,vertical||pointer.x<.522?.105:.522,vertical?.79:.397) : end*(.5-.48*Math.cos(time*1.01));
+  const F=t=>1-Math.cos(t), derivative=Math.sin;
+  const top= h*.36;
+  const graphW=w*(vertical?.79:.397), graphH=h*(vertical?.198:.335);
+  const a=makePlane(g,w*.105,top,graphW,graphH,0,end,-.66,2.65,'x','F(x) = 1 − cos x');
+  const b=makePlane(g,w*(vertical?.105:.522),vertical?top+graphH+h*.026:top,graphW,graphH,0,end,-1.45,1.45,'x','F′(x) = sin x');
+  const y=F(x), slope=derivative(x);
+  curve(g,a,0,end,F,GREEN);
+  const clipEnd=pointer ? end : Math.max(x,end*Math.min(1,progress*1.9+.15));
+  curve(g,b,0,clipEnd,derivative,GOLD);
+  const left=Math.max(0,x-1.0),right=Math.min(end,x+1.0);
+  luminous(g,[[a.X(left),a.Y(y+slope*(left-x))],[a.X(right),a.Y(y+slope*(right-x))]],PINK,2);
+  verticalMarker(g,a,x,y,CYAN);
+  verticalMarker(g,b,x,slope,CYAN);
+  g.fillStyle=GOLD;
+  g.textAlign='center';
+  g.font='600 20px "Noto Sans CJK JP", sans-serif';
+  g.fillText(`x = ${x.toFixed(2)}　 接線の傾き = F′(x) = ${slope.toFixed(2)}`,w/2,h*(vertical?.85:.80),w*.86);
 }

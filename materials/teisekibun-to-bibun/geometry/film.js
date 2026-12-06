@@ -1,12 +1,13 @@
 import { drawMath, mathMetrics } from '../math.js';
 import { cueAt } from './story.js';
-import { drawCursor, drawDigital } from './digital.js';
+import { areaScene, drawCursor, drawDigital, linkedScene } from './digital.js';
 
 const palette = {
   gold: '#ffcf77', cyan: '#76e9ff', orchid: '#d9a2ff', mint: '#9af3be',
   orange: '#ff9b92', white: '#f4f8ff', blue: '#819dff',
 };
 const themes = {
+  classroom: ['cyan', 'orchid'], tunnel: ['cyan', 'orchid'],
   origin: ['cyan', 'orchid'], split: ['cyan', 'gold'], product: ['blue', 'cyan'],
   cancel: ['orange', 'cyan'], parts: ['mint', 'cyan'], bounds: ['orchid', 'mint'],
   differentiate: ['mint', 'gold'], result: ['gold', 'orchid'],
@@ -14,14 +15,6 @@ const themes = {
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => { const u = clamp(t); return u * u * (3 - 2 * u); };
 const between = (p, a, b) => ease((p - a) / (b - a));
-const TAU = Math.PI * 2;
-
-function line(g, x, y, tx, ty) {
-  g.beginPath();
-  g.moveTo(x, y);
-  g.lineTo(tx, ty);
-  g.stroke();
-}
 
 function spark(g, x, y, t, color, size) {
   const p = clamp(t);
@@ -40,45 +33,6 @@ function spark(g, x, y, t, color, size) {
   g.restore();
 }
 
-function sinePlot(g, x, y, w, h, p, phase) {
-  const X = t => x + w * (t+2*Math.PI)/(4*Math.PI);
-  const Y = v => y + h/2 - h*.26*v;
-  g.save();
-  g.lineWidth = 1;
-  g.strokeStyle = '#aeb9db79';
-  g.fillStyle = '#d7dff6';
-  g.font = '17px "Noto Sans CJK JP", sans-serif';
-  g.textAlign = 'center';
-  line(g,x,Y(0),x+w,Y(0));
-  line(g,X(0),y+7,X(0),y+h-24);
-  for (const [t, label] of [[-2*Math.PI,'−2π'],[-Math.PI,'−π'],[0,'0'],[Math.PI,'π'],[2*Math.PI,'2π']]) {
-    line(g,X(t),Y(0)-4,X(t),Y(0)+4);
-    g.fillText(label,X(t),y+h-2);
-  }
-  for (const v of [-1,1]) {
-    line(g,X(0)-4,Y(v),X(0)+4,Y(v));
-    g.fillText(String(v),X(0)-18,Y(v)+5);
-  }
-  const n = Math.max(1, Math.floor(160 * p));
-  for (const [stroke,width] of [['#ffb43a41',13],['#ffc9619b',6],[palette.gold,2.6]]) {
-    g.strokeStyle=stroke;
-    g.lineWidth=width;
-    g.beginPath();
-    for(let i=0;i<=n;i++){
-      const t = -2*Math.PI + 4*Math.PI*i/160;
-      if(i) g.lineTo(X(t),Y(Math.sin(t)));
-      else g.moveTo(X(t),Y(Math.sin(t)));
-    }
-    g.stroke();
-  }
-  const theta = -2*Math.PI + 4*Math.PI*p*(.5 + .5*Math.sin(phase*1.5));
-  g.fillStyle = '#fff2c2';
-  g.beginPath();
-  g.arc(X(theta),Y(Math.sin(theta)),4,0,TAU);
-  g.fill();
-  g.restore();
-}
-
 export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=null) {
   const {cue, progress:p, elapsed} = cueAt(time,vertical);
   const {id} = cue;
@@ -86,6 +40,23 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
   const theme = palette[themes[id][0]];
   const colors = themes[id].map(color=>palette[color]);
   drawDigital(g,w,h,time,id,p,colors,pointer,vertical);
+  if (id === 'classroom' || id === 'tunnel') {
+    if (pointer) drawCursor(g,w,h,pointer,colors);
+    return;
+  }
+  if (id === 'origin' || id === 'result') {
+    const key = id === 'origin' ? 'source' : 'resultBox';
+    const color = id === 'origin' ? palette.white : palette.gold;
+    g.textAlign='center';
+    g.fillStyle=colors[0];
+    g.font='600 24px "Noto Sans CJK JP", sans-serif';
+    g.fillText(cue.label,cx,h*.128,w*.84);
+    const size=Math.min(42,w*.79/mathMetrics(key,1).width);
+    drawMath(g,makeCanvas,key,cx,h*.246,size,color);
+    if (id === 'origin') areaScene(g,w,h,elapsed,pointer,vertical);
+    else linkedScene(g,w,h,elapsed,p,pointer,vertical);
+    return;
+  }
 
   const panel = {x:w*.06, y:h*(vertical?.26:.235), width:w*.88, height:h*(vertical?.54:.56)};
   g.fillStyle='#040b1de0';
@@ -123,10 +94,7 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     g.fillText(text,cx,h*where,w*.78);
   }
 
-  if(id==='origin'){
-    formula('source',cx,.47,'white',1.14);
-    caption('t で積分する間、x は固定する。');
-  } else if(id==='split'){
+  if(id==='split'){
     const k=between(p,.04,.43);
     formula('source',cx,.43-.075*k,'white',1,1-k*.65);
     formula('splitA',cx-w*.19*k,.52+.045*k,'gold',1,k,w*.36);
@@ -168,16 +136,5 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     formula('function',cx,.413,'mint',1.04);
     formula('diff',cx,.527,'cyan',.69,between(p,.08,.26));
     formula('result',cx,.652,'gold',1.1,between(p,.26,.58));
-  } else {
-    const k=between(p,.04,.30);
-    const opacity=1-between(p,.25,.39);
-    formula('result',cx-w*.207*(1-k),.383,'cyan',.92,opacity,w*.36);
-    formula('result',cx+w*.207*(1-k),.383,'mint',.92,opacity,w*.36);
-    spark(g,cx,h*.383,(p-.25)*2.6,palette.gold,w*.28);
-    formula('resultBox',cx,.383,'gold',1.17,between(p,.26,.44));
-    g.save();
-    g.globalAlpha=between(p,.33,.49);
-    sinePlot(g,cx-w*.347,h*.465,w*.694,h*(vertical?.208:.23),between(p,.33,.93),elapsed);
-    g.restore();
   }
 }

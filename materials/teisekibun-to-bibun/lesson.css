@@ -78,3 +78,7 @@ summary { color: var(--cyan); min-height: 32px; padding-top: 4px; }
 .geometry-seek { display: flex; align-items: center; gap: 12px; }
 .geometry-seek input { min-width: 0; width: 100%; }
 #geometry-stage button[aria-current="step"] { border-color: var(--gold); color: var(--gold); }
+
+#geometry-stage canvas[hidden], #geometry-stage .geometry-classroom[hidden] { display: none; }
+.geometry-classroom { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #03071a; border-radius: 10px; }
+.geometry-classroom.geometry-tall { max-width: 330px; margin-inline: auto; aspect-ratio: 9 / 16; }

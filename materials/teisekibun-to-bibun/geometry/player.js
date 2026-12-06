@@ -1,9 +1,10 @@
 import { loadMath } from '../math.js';
 import { drawGeometry } from './film.js';
-import { chapters, cueAt } from './story.js';
+import { chapters, classroomDuration, cueAt } from './story.js';
 
 const scene = document.querySelector('#geometry-stage');
 const canvas = scene.querySelector('canvas');
+const classroom = scene.querySelector('video');
 const seek = scene.querySelector('input[type="range"]');
 const play = scene.querySelector('#geometry-play');
 const clock = scene.querySelector('#geometry-clock');
@@ -40,11 +41,25 @@ const buttons = chapters.map(chapter => {
 });
 
 function render() {
-  drawGeometry(g,makeCanvas,canvas.width,canvas.height,time,vertical,pointer);
+  const { cue } = cueAt(time,vertical);
+  const inClassroom = time < classroomDuration(vertical);
+  canvas.hidden = inClassroom;
+  classroom.hidden = !inClassroom;
+  if (inClassroom) {
+    // The portrait cut and the browser use the same opening three seconds.
+    if (classroom.readyState && Math.abs(classroom.currentTime-time)>(playing?.27:.03)) {
+      classroom.currentTime = time;
+    }
+    if (playing && classroom.paused && !classroom.error) {
+      classroom.play().catch(() => {});
+    }
+  } else {
+    if (!classroom.paused) classroom.pause();
+    drawGeometry(g,makeCanvas,canvas.width,canvas.height,time,vertical,pointer);
+  }
   seek.value = time;
   clock.textContent = `${toTimestamp(time)} / ${toTimestamp(duration)}`;
   seek.setAttribute('aria-valuetext', toTimestamp(time));
-  const { cue } = cueAt(time,vertical);
   if (cue === previousCue) return;
   previousCue = cue;
   instruction.textContent = cue.detail.trim();
@@ -53,6 +68,7 @@ function render() {
 
 function pause() {
   playing = false;
+  classroom.pause();
   cancelAnimationFrame(frame);
   last = undefined;
   play.textContent = '再生';
@@ -73,6 +89,7 @@ function setEdition() {
   canvas.width = vertical ? 540 : 960;
   canvas.height = vertical ? 960 : 540;
   canvas.classList.toggle('geometry-tall',vertical);
+  classroom.classList.toggle('geometry-tall',vertical);
   seek.max = duration;
   time = 0;
   render();
@@ -104,6 +121,7 @@ play.addEventListener('click', () => {
   frame = requestAnimationFrame(tick);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+classroom.addEventListener('loadedmetadata', () => { if (loaded) render(); });
 
 function previewPointer() {
   if (loaded && !playing && !previewFrame) {
