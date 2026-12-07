@@ -117,7 +117,10 @@ function cinematicLayer(c,w,h,s,t,mode,weight){
  c.restore();
 }
 export function drawAtmosphere(c,w,h,s,t,points){
- const cue=cinematicCue(s);if(cue.blend<1)cinematicLayer(c,w,h,s,t,cue.previous,1-cue.blend);cinematicLayer(c,w,h,s,t,cue.current,cue.blend);
+ const cue=cinematicCue(s);
+ // Equation scenes keep the floor and intersection lighting, without competing background curves.
+ if(s.stage>=5){aura(c,w*.5,h*.38,Math.min(w,h)*.55,'#1269a2',.22);drawReferenceFloor(c,w,h,s,t,points,.75,0);return;}
+ if(cue.blend<1)cinematicLayer(c,w,h,s,t,cue.previous,1-cue.blend);cinematicLayer(c,w,h,s,t,cue.current,cue.blend);
  const strengths={meteors:0,vortex:.28,warp:.42,horizon:.22,sphere:.54,arches:.75};
  const floorStrength=strengths[cue.previous]*(1-cue.blend)+strengths[cue.current]*cue.blend;
  const red=(cue.previous==='horizon'?1-cue.blend:0)+(cue.current==='horizon'?cue.blend:0);
@@ -154,7 +157,7 @@ export function drawScene(c,w,h,s,clock=0){c.clearRect(0,0,w,h);c.save();c.begin
  if(Math.abs(x)>.02&&Math.abs(y)>.02){const dx=x>0?-12:12,dy=y>0?-12:12;line(c,[[px+dx,cy],[px+dx,cy+dy],[px,cy+dy]],C.white,1,.7);}
  if(triangle&&s.film&&s.t<12){let phase=Math.floor(s.t/3);if(phase===1)line(c,[[px,cy],[px,py]],C.gold,5);if(phase===2)line(c,[[cx,cy],[px,cy]],C.blue,5);if(phase>=3)line(c,[[cx,cy],[px,py]],C.white,4);}
  // The complete angle is drawn counterclockwise, including all 330 degrees.
- if(s.a>0){let ar=R*.24;c.strokeStyle=C.gold;c.lineWidth=2;c.beginPath();c.arc(cx,cy,ar,0,-a,true);c.stroke();let ex=cx+ar*Math.cos(a),ey=cy-ar*Math.sin(a);let tx=-Math.sin(a),ty=-Math.cos(a);line(c,[[ex-tx*8-ty*4,ey-ty*8+tx*4],[ex,ey],[ex-tx*8+ty*4,ey-ty*8-tx*4]],C.gold,1.5);if(s.a>180){c.strokeStyle='#f0c36b99';c.lineWidth=3;c.beginPath();c.arc(cx,cy,R*1.075,0,-a,true);c.stroke();}}
+ if(s.a>0){let ar=R*.24;c.strokeStyle=C.gold;c.lineWidth=2;c.beginPath();c.arc(cx,cy,ar,0,-a,true);c.stroke();let ex=cx+ar*Math.cos(a),ey=cy-ar*Math.sin(a);let tx=-Math.sin(a),ty=-Math.cos(a);line(c,[[ex-tx*8-ty*4,ey-ty*8+tx*4],[ex,ey],[ex-tx*8+ty*4,ey-ty*8-tx*4]],C.gold,1.5);if(s.a>180&&s.stage<5){c.strokeStyle='#f0c36b99';c.lineWidth=3;c.beginPath();c.arc(cx,cy,R*1.075,0,-a,true);c.stroke();}}
  txt(c,'θ',cx+R*.33,cy-10,20,C.gold);dot(c,px,py,C.cyan,7);c.strokeStyle=C.cyan;c.beginPath();c.arc(px,py,14,0,TAU);c.stroke();txt(c,'P',px+20,py-14,20,C.white);if(!triangle)txt(c,'1',cx+(px-cx)*.5-15,cy+(py-cy)*.5-12,15,C.white);
  if(triangle){txt(c,'底辺 '+exact(Math.abs(x)),cx+(px-cx)*.5,cy+40,18,C.blue,'center');txt(c,'高さ '+exact(Math.abs(y)),px+22,cy+(py-cy)*.5,18,C.gold);txt(c,'斜辺 '+exact(rr),cx+(px-cx)*.5-45,cy+(py-cy)*.5-30,18);}
  for(const p of points){const valid=s.range==='full'||p.a<=180+1e-7;if(!valid)continue;const qx=cx+p.x*R,qy=cy-p.y*R;c.save();c.fillStyle='#fffdf4';c.beginPath();c.arc(qx,qy,4.3,0,TAU);c.fill();c.strokeStyle=s.mode==='sin'?C.gold:C.blue;c.lineWidth=1.6;c.beginPath();c.arc(qx,qy,8.5,0,TAU);c.stroke();c.restore();}
