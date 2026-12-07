@@ -1,6 +1,6 @@
 import { loadMath } from '../math.js';
 import { drawGeometry } from './film.js';
-import { chapters, classroomDuration, cueAt } from './story.js';
+import { chapters, openingDuration, cueAt } from './story.js';
 
 const scene = document.querySelector('#geometry-stage');
 const canvas = scene.querySelector('canvas');
@@ -42,10 +42,10 @@ const buttons = chapters.map(chapter => {
 
 function render() {
   const { cue } = cueAt(time,vertical);
-  const inClassroom = time < classroomDuration(vertical);
-  canvas.hidden = inClassroom;
-  classroom.hidden = !inClassroom;
-  if (inClassroom) {
+  const inOpening = time < openingDuration(vertical);
+  canvas.hidden = inOpening;
+  classroom.hidden = !inOpening;
+  if (inOpening) {
     // Reuse the selected download's opening cut in the interactive player.
     if (classroom.readyState && Math.abs(classroom.currentTime-time)>(playing?.27:.03)) {
       classroom.currentTime = time;
