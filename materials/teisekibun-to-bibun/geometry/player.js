@@ -46,7 +46,7 @@ function render() {
   canvas.hidden = inClassroom;
   classroom.hidden = !inClassroom;
   if (inClassroom) {
-    // The portrait cut and the browser use the same opening three seconds.
+    // Reuse the selected download's opening cut in the interactive player.
     if (classroom.readyState && Math.abs(classroom.currentTime-time)>(playing?.27:.03)) {
       classroom.currentTime = time;
     }
@@ -90,6 +90,8 @@ function setEdition() {
   canvas.height = vertical ? 960 : 540;
   canvas.classList.toggle('geometry-tall',vertical);
   classroom.classList.toggle('geometry-tall',vertical);
+  const master = document.querySelector(vertical ? '#geometry-tall' : '#geometry-wide');
+  if (classroom.src !== master.src) classroom.src = master.src;
   seek.max = duration;
   time = 0;
   render();

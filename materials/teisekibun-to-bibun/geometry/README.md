@@ -8,7 +8,9 @@
 
 @napi-rs/canvas、FFmpeg、Noto Sans CJK JPが利用できる状態で、リポジトリのルートから実行する。
 
-    node materials/teisekibun-to-bibun/geometry/export.mjs wide /tmp/geometry-film classroom-wide.mp4
-    node materials/teisekibun-to-bibun/geometry/export.mjs tall /tmp/geometry-film classroom-tall.mp4
+    node materials/teisekibun-to-bibun/geometry/export.mjs wide /tmp/geometry-film classroom-source.mp4
+    node materials/teisekibun-to-bibun/geometry/export.mjs tall /tmp/geometry-film classroom-source.mp4
+
+冒頭は生徒のカットを横型で6秒、縦型で3.5秒取り、板書アップをどちらも2秒にする。光の回廊の両側を、元の積分や２つの解法の式が通過する。座標平面は半透明で、霧と光の帯が背後に見える。
 
 横型1920×1080、縦型1080×1920。どちらも30fps、H.264、無音。

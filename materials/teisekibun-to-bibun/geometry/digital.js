@@ -38,8 +38,15 @@ export function drawCursor(g,w,h,pointer,colors) {
 function makePlane(g,x,y,width,height,minX,maxX,minY,maxY,xLabel,yLabel) {
   const X=v=>x+width*(v-minX)/(maxX-minX);
   const Y=v=>y+height*(maxY-v)/(maxY-minY);
-  g.fillStyle='#051228ed';
+  const glass=g.createLinearGradient(x,y,x+width*.88,y+height);
+  glass.addColorStop(0,'#0a20306e');
+  glass.addColorStop(.46,'#06132583');
+  glass.addColorStop(1,'#04172c91');
+  g.fillStyle=glass;
   g.fillRect(x,y,width,height);
+  g.strokeStyle='#9ed9f65c';
+  g.lineWidth=1;
+  g.strokeRect(x+.5,y+.5,width-1,height-1);
   g.lineWidth=1;
   for(let i=0;i<=8;i++){
     const a=x+i*width/8;

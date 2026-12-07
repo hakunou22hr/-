@@ -57,6 +57,14 @@ await stage.getByRole('button', {name:'一時停止'}).click();
 assert.notEqual(await animation.evaluate(c => c.toDataURL()),still);
 await stage.locator('select').selectOption('30');
 assert.equal(await animation.getAttribute('width'),'540');
+assert.match(await stage.locator('.geometry-classroom').getAttribute('src'), /integral-geometry-30s\.mp4/);
+await stage.locator('input[type=range]').evaluate((input) => {
+  input.value = '5.4';
+  input.dispatchEvent(new Event('input', {bubbles: true}));
+});
+assert(await stage.locator('.geometry-classroom').isVisible());
+await stage.getByRole('button', {name:'光の回廊'}).click();
+assert(await stage.locator('.geometry-classroom').isHidden());
 await stage.getByRole('button', {name:'２つの解法が合流'}).click();
 assert.match(await stage.locator('#geometry-clock').textContent(), /^0:25/);
 mark('geometry-animation'+width);

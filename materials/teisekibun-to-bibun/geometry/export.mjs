@@ -41,9 +41,16 @@ async function run(args) {
   const [status] = await once(proc,'close');
   if (status) throw new Error(`FFmpeg exited with status ${status}`);
 }
-await run(['-threads','2','-i',classroom,'-frames:v',String(startFrame),
-  '-vf',`fps=30,scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p`,
-  ...encoding,intro]);
+const students = startFrame - 60;
+const fit = `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:#0b2029,setsar=1,format=yuv420p`;
+const classroomCut=[
+  '[0:v]fps=30,tpad=stop_mode=clone:stop_duration=0.10,split[students][board]',
+  `[students]trim=end_frame=111,setpts=(PTS-STARTPTS)*${students}/111,fps=30,tpad=stop_mode=clone:stop_duration=0.10,trim=end_frame=${students}[wide]`,
+  '[board]trim=start_frame=178:end_frame=238,setpts=PTS-STARTPTS[close]',
+  `[wide][close]concat=n=2:v=1:a=0,${fit}[intro]`,
+].join(';');
+await run(['-threads','2','-i',classroom,'-filter_complex_threads','2','-filter_complex',classroomCut,
+  '-map','[intro]','-frames:v',String(startFrame),'-r','30',...encoding,intro]);
 const ffmpeg = spawn('ffmpeg',[
   '-v','error','-y','-threads','2','-f','image2pipe','-vcodec','mjpeg','-framerate','30','-i','pipe:0',
   '-filter_threads','2','-vf',`scale=${width}:${height}:flags=bicubic:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p`,

@@ -1,6 +1,9 @@
 import { atmosphere, current, glow } from './atmosphere.js';
+import { drawMath, mathMetrics } from '../math.js';
 
-const GOLD = '#ffbe62';
+const GOLD = '#ffbb42';
+const AMBER = '#e88421';
+const PALE_GOLD = '#ffe9a1';
 const ICE = '#35dcff';
 const VIOLET = '#a45aff';
 const WHITE = '#fff4d6';
@@ -40,7 +43,9 @@ function passage(g,makeCanvas,w,h,t,p,pointer,vertical) {
   const ignition=.35+.38*pulse(p,.81,.24);
   g.save();
   g.globalCompositeOperation='screen';
-  glow(g,makeCanvas,cx,cy,scale*.85,GOLD,ignition*.34);
+  glow(g,makeCanvas,cx,cy,scale*.83,GOLD,ignition*.48);
+  glow(g,makeCanvas,cx+w*.20,cy+h*.21,scale*.61,AMBER,ignition*.54);
+  glow(g,makeCanvas,cx-w*.21,cy-h*.08,scale*.45,GOLD,ignition*.40);
   glow(g,makeCanvas,cx+w*.22,cy-h*.17,scale*.74,ICE,.38);
   for(let n=10;n>=0;n--){
     const distance=.22+(n+1-frac(rush))*.72;
@@ -49,7 +54,7 @@ function passage(g,makeCanvas,w,h,t,p,pointer,vertical) {
     const x=cx+Math.sin(distance*.54+t*.49)*radius*.16;
     const y=cy+Math.cos(distance*.61+t*.30)*radius*.07;
     const hue=n%3===1?ICE:GOLD;
-    const gain=Math.min(.91,.26+radius/260);
+    const gain=Math.min(.97,.30+radius/215);
     const rx=radius*(vertical?.88:1.33);
     const outline=[];
     for(let i=0;i<38;i++){
@@ -59,9 +64,10 @@ function passage(g,makeCanvas,w,h,t,p,pointer,vertical) {
       const py=y-Math.sin(a)*radius*wave;
       outline.push([px,py]);
       const sparkle=.66+.34*Math.sin(t*2.1+i*.42+n*.83);
-      glow(g,makeCanvas,px,py,Math.max(3,radius*.10),hue,gain*sparkle*.60);
+      glow(g,makeCanvas,px,py,Math.max(3,radius*.12),hue,gain*sparkle*(hue===GOLD?.74:.58));
     }
     light(g,outline,hue,Math.max(.6,Math.min(radius*.008,1.8)),gain*.76);
+    if(hue===GOLD)light(g,outline,PALE_GOLD,Math.max(.48,Math.min(radius*.0035,.87)),gain*.69);
     const floor=radius*.69;
     light(g,[[x-rx*.95,y+floor],[x-rx*.38,y+floor*1.07],[x+rx*.38,y+floor*1.07],[x+rx*.95,y+floor]],ICE,1,gain*.26);
   }
@@ -75,6 +81,27 @@ function passage(g,makeCanvas,w,h,t,p,pointer,vertical) {
     g.globalAlpha=z*.68;
     g.lineWidth=.7+z;
     path(g,[[x,y],[x+Math.cos(a)*len,y+Math.sin(a)*len]]);
+  }
+  const symbols=['sourceP','kernel','splitA','splitB','cosIntegral','partsP','plus','minus','function','result'];
+  for(let i=0;i<22;i++){
+    const side=i%2===0?-1:1;
+    const lane=Math.floor(i/2);
+    const z=frac(lane*.083+rush*.145+(side===1?.038:0));
+    const depth=.07+.93*z*z;
+    const x=cx+side*w*(.12+.54*depth);
+    const y=cy+h*((noise(i+251)-.45)*.77*depth+.018*Math.sin(t+i));
+    const key=symbols[i%symbols.length];
+    const size=Math.min((vertical?29:36)*depth+4,w*.29/mathMetrics(key,1).width);
+    if(size<6)continue;
+    const alpha=Math.sin(Math.PI*z)*(.75+.25*Math.sin(t*.8+i));
+    g.save();
+    g.translate(x,y);
+    g.rotate(side*(.05+.10*depth));
+    g.globalAlpha=alpha;
+    g.shadowColor=side===-1?'#ffb943c0':'#58caff80';
+    g.shadowBlur=5+size*.29;
+    drawMath(g,makeCanvas,key,0,0,size,side===-1?PALE_GOLD:'#bdeeff');
+    g.restore();
   }
   g.restore();
 }
@@ -151,7 +178,11 @@ export function energyRelease(g,makeCanvas,w,h,x,y,p,colors) {
   const scale=Math.min(w,h);
   g.save();
   g.globalCompositeOperation='lighter';
-  glow(g,makeCanvas,x,y,scale*(.22+.46*p),colors[0],strength*.59);
+  glow(g,makeCanvas,x,y,scale*(.22+.46*p),colors[0],strength*.61);
+  if(colors[0]==='#ffd495'){
+    glow(g,makeCanvas,x,y,scale*(.10+.29*p),GOLD,strength*.56);
+    glow(g,makeCanvas,x-scale*.12,y+scale*.07,scale*.34,AMBER,strength*.42);
+  }
   glow(g,makeCanvas,x+scale*.02,y,scale*(.14+.30*p),colors[1],strength*.56);
   glow(g,makeCanvas,x,y,scale*.13,'#fff0b2',strength*.42);
   for(let i=0;i<88;i++){
