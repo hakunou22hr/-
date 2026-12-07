@@ -1,7 +1,7 @@
-const CYAN = '#57eaff';
-const PINK = '#fc57b4';
-const GOLD = '#ffd174';
-const GREEN = '#85ffc5';
+const CYAN = '#26eaff';
+const PINK = '#ff4aab';
+const GOLD = '#ffc258';
+const GREEN = '#54ffc2';
 const plotFraction = (pointer, left, width) => Math.max(0,Math.min(1,(pointer.x-left)/width));
 
 function polyline(g, points) {
@@ -15,12 +15,11 @@ function polyline(g, points) {
 }
 
 function luminous(g, points, hue, width=1.4) {
-  g.strokeStyle = hue+'22';
-  g.lineWidth = width*5;
-  polyline(g,points);
-  g.strokeStyle = hue+'cb';
-  g.lineWidth = width;
-  polyline(g,points);
+  for(const [factor,alpha] of [[9,'18'],[4,'49'],[1.5,'de']]){
+    g.strokeStyle=hue+alpha;
+    g.lineWidth=width*factor;
+    polyline(g,points);
+  }
 }
 
 export function drawCursor(g,w,h,pointer,colors) {
@@ -39,7 +38,7 @@ export function drawCursor(g,w,h,pointer,colors) {
 function makePlane(g,x,y,width,height,minX,maxX,minY,maxY,xLabel,yLabel) {
   const X=v=>x+width*(v-minX)/(maxX-minX);
   const Y=v=>y+height*(maxY-v)/(maxY-minY);
-  g.fillStyle='#061125eb';
+  g.fillStyle='#051228ed';
   g.fillRect(x,y,width,height);
   g.lineWidth=1;
   for(let i=0;i<=8;i++){
@@ -81,7 +80,13 @@ function curve(g,plane,left,right,fn,color,width=2.3) {
 
 function verticalMarker(g,plane,t,value,color) {
   const x=plane.X(t),y=plane.Y(value);
-  luminous(g,[[x,plane.y],[x,plane.y+plane.height]],color,1.3);
+  luminous(g,[[x,plane.y],[x,plane.y+plane.height]],color,1.4);
+  const glow=g.createRadialGradient(x,y,0,x,y,24);
+  glow.addColorStop(0,color+'db');
+  glow.addColorStop(.28,color+'60');
+  glow.addColorStop(1,color+'00');
+  g.fillStyle=glow;
+  g.fillRect(x-24,y-24,48,48);
   g.fillStyle=color;
   g.fillRect(x-4,y-4,8,8);
   g.fillStyle='#fff';
@@ -105,7 +110,16 @@ export function areaScene(g,w,h,time,pointer,vertical) {
     }
     g.lineTo(plane.X(b),plane.Y(0));
     g.closePath();
-    g.fillStyle=Math.cos((a+b)/2)>0?'#46e4ff72':'#fc57b48e';
+    const light=Math.cos((a+b)/2)>0?CYAN:PINK;
+    const scan=(.52+.40*Math.sin(time*1.5+j))*plane.width;
+    const gradient=g.createLinearGradient(plane.x,0,plane.x+plane.width,0);
+    const bright=scan/plane.width;
+    gradient.addColorStop(0,light+'57');
+    gradient.addColorStop(Math.max(0,bright-.17),light+'7a');
+    gradient.addColorStop(bright,light+'db');
+    gradient.addColorStop(Math.min(1,bright+.16),light+'69');
+    gradient.addColorStop(1,light+'46');
+    g.fillStyle=gradient;
     g.fill();
   }
   curve(g,plane,0,x,fn,CYAN);
@@ -128,6 +142,8 @@ export function linkedScene(g,w,h,time,progress,pointer,vertical) {
   curve(g,a,0,end,F,GREEN);
   const clipEnd=pointer ? end : Math.max(x,end*Math.min(1,progress*1.9+.15));
   curve(g,b,0,clipEnd,derivative,GOLD);
+  const head=Math.min(clipEnd,end*(.15+.85*Math.min(1,progress*1.15)));
+  curve(g,b,Math.max(0,head-.38),head,derivative,'#fff2c0',2.6);
   const left=Math.max(0,x-1.0),right=Math.min(end,x+1.0);
   luminous(g,[[a.X(left),a.Y(y+slope*(left-x))],[a.X(right),a.Y(y+slope*(right-x))]],PINK,2);
   verticalMarker(g,a,x,y,CYAN);

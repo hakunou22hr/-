@@ -1,17 +1,17 @@
 import { drawMath, mathMetrics } from '../math.js';
 import { cueAt } from './story.js';
 import { areaScene, drawCursor, linkedScene } from './digital.js';
-import { drawSpace } from './space.js';
+import { drawSpace, energyRelease } from './space.js';
 import { glyphFlight } from './glyphs.js';
 
 const palette = {
-  gold: '#ffcf77', cyan: '#76e9ff', orchid: '#d9a2ff', mint: '#9af3be',
-  orange: '#ff9b92', white: '#f4f8ff', blue: '#819dff',
+  gold: '#ffc35b', cyan: '#40e7ff', orchid: '#d26cff', mint: '#64ffc0',
+  orange: '#ff776e', white: '#f4f8ff', blue: '#7293ff',
 };
 const themes = {
   classroom: ['cyan', 'orchid'], tunnel: ['gold', 'cyan'],
   origin: ['cyan', 'orchid'], split: ['cyan', 'gold'], product: ['blue', 'cyan'],
-  cancel: ['orange', 'cyan'], parts: ['mint', 'cyan'], bounds: ['orchid', 'mint'],
+  cancel: ['orange', 'cyan'], parts: ['mint', 'blue'], bounds: ['orchid', 'mint'],
   differentiate: ['mint', 'gold'], result: ['gold', 'orchid'],
 };
 const clamp = t => Math.max(0, Math.min(1, t));
@@ -42,6 +42,7 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
   const theme = palette[themes[id][0]];
   const colors = themes[id].map(color=>palette[color]);
   drawSpace(g,w,h,time,id,p,colors,pointer,vertical);
+  if(id==='result') energyRelease(g,w,h,cx,h*.246,(p-.14)/.65,[palette.gold,palette.orchid]);
   if (id === 'classroom' || id === 'tunnel') {
     if (pointer) drawCursor(g,w,h,pointer,colors);
     return;
@@ -71,8 +72,8 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
 
   const veil=g.createLinearGradient(0,h*.23,0,h*.78);
   veil.addColorStop(0,'#03091500');
-  veil.addColorStop(.25,'#030915ad');
-  veil.addColorStop(.8,'#030915bd');
+  veil.addColorStop(.25,'#0309159c');
+  veil.addColorStop(.8,'#030915a8');
   veil.addColorStop(1,'#03091500');
   g.fillStyle=veil;
   g.fillRect(0,h*.23,w,h*.55);
@@ -90,8 +91,8 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     const fit = Math.min(size*scale,limit/mathMetrics(key,1).width);
     g.save();
     g.globalAlpha = clamp(alpha)*fade;
-    g.shadowBlur = vertical ? 11 : 15;
-    g.shadowColor = palette[color]+'b0';
+    g.shadowBlur = vertical ? 14 : 20;
+    g.shadowColor = palette[color]+'ce';
     drawMath(g,makeCanvas,key,x,h*y,fit,palette[color]);
     g.restore();
   }
@@ -117,7 +118,8 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     caption('積の微分と、微積分の基本定理を使う。');
   } else if(id==='cancel'){
     const travel=between(p,.16,.57);
-    const vanish=between(p,.52,.66);
+    const vanish=between(p,.56,.73);
+    energyRelease(g,w,h,cx,h*.555,(p-.46)/.45,[palette.orange,palette.cyan]);
     formula('leftDerivative',cx,.394,'white');
     const flight=between(p,.27,.70);
     const dissolving=between(p,.27,.39);
@@ -144,6 +146,7 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     const k=between(p,.43,.68);
     formula('upperZero',cx,.378,'orange',.93,1-k);
     formula('lowerZero',cx,.50,'cyan',.93,1-k);
+    energyRelease(g,w,h,cx,h*.44,(p-.40)/.46,[palette.orchid,palette.mint]);
     spark(g,cx,h*.44,(p-.50)*2.2,palette.mint,w*.24);
     formula('evaluated',cx,.566,'mint',.96,k);
     caption('上端は x−x=0、下端は sin 0=0。');
