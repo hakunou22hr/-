@@ -1,3 +1,5 @@
+import { atmosphere, current, glow } from './atmosphere.js';
+
 const GOLD = '#ffbe62';
 const ICE = '#35dcff';
 const VIOLET = '#a45aff';
@@ -21,7 +23,7 @@ function path(g,points) {
 function light(g,points,color,width=1,power=1) {
   g.lineCap='round';
   g.lineJoin='round';
-  for(const [scale,alpha,hue] of [[25,.045,color],[10,.17,color],[3.5,.52,color],[1,.94,WHITE]]) {
+  for(const [scale,alpha,hue] of [[30,.035,color],[12,.10,color],[4,.25,color],[1,.71,color]]) {
     g.strokeStyle=hue;
     g.globalAlpha=alpha*power;
     g.lineWidth=Math.max(.35,width*scale);
@@ -30,70 +32,51 @@ function light(g,points,color,width=1,power=1) {
   g.globalAlpha=1;
 }
 
-function haze(g,x,y,r,color,power) {
-  const gradient=g.createRadialGradient(x,y,0,x,y,r);
-  gradient.addColorStop(0,color);
-  gradient.addColorStop(.27,color+'9c');
-  gradient.addColorStop(1,color+'00');
-  g.fillStyle=gradient;
-  g.globalAlpha=power;
-  g.fillRect(x-r,y-r,r*2,r*2);
-  g.globalAlpha=1;
-}
-
-function passage(g,w,h,t,p,pointer,vertical) {
+function passage(g,makeCanvas,w,h,t,p,pointer,vertical) {
   const scale=Math.min(w,h);
   const cx=w*(.5+(pointer?(pointer.x-.5)*.23:.035*Math.sin(t*1.35)));
-  const cy=h*(.48+(pointer?(pointer.y-.5)*.14:.026*Math.sin(t*2.05)));
-  const rush=t*1.5+smooth(p)*2.8;
-  const ignition=.14+.43*pulse(p,.19,.19)+.52*pulse(p,.85,.20);
-  g.globalCompositeOperation='lighter';
-  haze(g,cx,cy,scale*.88,GOLD,ignition*.48);
-  haze(g,cx+w*.17,cy-h*.16,scale*.68,ICE,ignition*.60);
-  haze(g,cx-w*.19,cy+h*.20,scale*.64,VIOLET,ignition*.45);
-  for(let lane=0;lane<5;lane++){
-    const offset=(lane-2)*scale*.06;
-    const sweep=frac(rush*.53+lane*.137);
-    const length=scale*(.15+sweep*.45);
-    const x=cx+offset*(1+sweep*2);
-    light(g,[[x,cy+length*.18],[cx+offset*7,cy+length]],lane%2 ? ICE:GOLD,2.0,.18+sweep*.43);
-  }
-  const arch=(x,y,dx,dy)=>[[x-dx,y+dy],[x-dx,y-dy*.66],[x-dx*.78,y-dy],[x+dx*.78,y-dy],[x+dx,y-dy*.66],[x+dx,y+dy]];
-  // Parallel light guides and segmented arches share one vanishing point.
-  for(let side of [-1,1]){
-    light(g,[[cx+side*8,cy+9],[cx+side*w*.66,h*1.1]],ICE,1.1,.62);
-    light(g,[[cx+side*8,cy+9],[cx+side*w*.84,h*.96]],GOLD,2,.57);
-  }
-  for(let n=9;n>=0;n--){
-    const z=.24+(n+1-frac(rush))*.74;
-    const r=scale*.46/z;
-    if(r>h*2.4)continue;
-    const x=cx+Math.sin(z*.53+t*.48)*r*.10;
-    const y=cy+Math.cos(z*.43+t*.3)*r*.03;
-    const dx=r*(vertical?.88:1.36);
-    const power=Math.min(1,.24+r/190+ignition*.26);
-    light(g,arch(x,y,dx,r),n%3===0?ICE:GOLD,Math.max(.9,Math.min(5,r*.019)),power);
-    const floor=[[x-dx,y+r],[x+dx,y+r]];
-    light(g,floor,ICE,Math.max(.7,Math.min(2,r*.008)),.55*power);
-    if(n<3){
-      const rim=n%3===0?ICE:GOLD;
-      haze(g,x-dx,y+r*.25,r*.52,rim,power*.25);
-      haze(g,x+dx,y+r*.25,r*.52,rim,power*.25);
+  const cy=h*(.46+(pointer?(pointer.y-.5)*.14:.042*Math.sin(t*1.65)));
+  const rush=t*1.55+smooth(p)*3.1;
+  const ignition=.35+.38*pulse(p,.81,.24);
+  g.save();
+  g.globalCompositeOperation='screen';
+  glow(g,makeCanvas,cx,cy,scale*.85,GOLD,ignition*.34);
+  glow(g,makeCanvas,cx+w*.22,cy-h*.17,scale*.74,ICE,.38);
+  for(let n=10;n>=0;n--){
+    const distance=.22+(n+1-frac(rush))*.72;
+    const radius=scale*.52/distance;
+    if(radius>h*2.2)continue;
+    const x=cx+Math.sin(distance*.54+t*.49)*radius*.16;
+    const y=cy+Math.cos(distance*.61+t*.30)*radius*.07;
+    const hue=n%3===1?ICE:GOLD;
+    const gain=Math.min(.91,.26+radius/260);
+    const rx=radius*(vertical?.88:1.33);
+    const outline=[];
+    for(let i=0;i<38;i++){
+      const a=(i/37)*Math.PI*1.19-Math.PI*.095;
+      const wave=.95+.05*Math.sin(a*5+t*.95+n);
+      const px=x+Math.cos(a)*rx*wave;
+      const py=y-Math.sin(a)*radius*wave;
+      outline.push([px,py]);
+      const sparkle=.66+.34*Math.sin(t*2.1+i*.42+n*.83);
+      glow(g,makeCanvas,px,py,Math.max(3,radius*.10),hue,gain*sparkle*.60);
     }
+    light(g,outline,hue,Math.max(.6,Math.min(radius*.008,1.8)),gain*.76);
+    const floor=radius*.69;
+    light(g,[[x-rx*.95,y+floor],[x-rx*.38,y+floor*1.07],[x+rx*.38,y+floor*1.07],[x+rx*.95,y+floor]],ICE,1,gain*.26);
   }
-  for(let i=0;i<115;i++){
+  for(let i=0;i<143;i++){
     const a=noise(i)*TAU;
     const z=frac(noise(i+500)+rush*.40);
     const r=scale*(.035+z*z*1.3);
     const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
-    const len=1+z*z*(27+48*ignition);
-    g.strokeStyle=i%5===0?ICE:GOLD;
-    g.globalAlpha=z*.70;
-    g.lineWidth=1+z;
+    const len=2+z*z*42;
+    g.strokeStyle=i%4===0?GOLD:ICE;
+    g.globalAlpha=z*.68;
+    g.lineWidth=.7+z;
     path(g,[[x,y],[x+Math.cos(a)*len,y+Math.sin(a)*len]]);
   }
-  g.globalAlpha=1;
-  g.globalCompositeOperation='source-over';
+  g.restore();
 }
 
 function surfaces(g,w,h,t,id,p,colors,pointer,vertical) {
@@ -137,69 +120,53 @@ function surfaces(g,w,h,t,id,p,colors,pointer,vertical) {
   }
 }
 
-export function drawSpace(g,w,h,t,id,p,colors,pointer,vertical) {
-  g.fillStyle='#030915';
+export function drawSpace(g,makeCanvas,w,h,t,id,p,colors,pointer,vertical) {
+  g.fillStyle='#030b1d';
   g.fillRect(0,0,w,h);
+  atmosphere(g,makeCanvas,w,h,t,pointer,id==='tunnel');
   if(id==='tunnel'){
-    passage(g,w,h,t,p,pointer,vertical);
+    passage(g,makeCanvas,w,h,t,p,pointer,vertical);
     if(p<.16){
       g.fillStyle=`rgba(245,233,207,${.45*(1-p/.16)})`;
       g.fillRect(0,0,w,h);
     }
     return;
   }
-  const accent = id==='cancel' ? pulse(p,.65,.125) : id==='result' ? pulse(p,.37,.2) : pulse(p,.46,.25);
-  const sweep = .5+.5*Math.sin(t*.9);
-  g.globalCompositeOperation='lighter';
-  haze(g,w*(.18+.13*sweep),h*.60,w*.62,colors[0],.24+accent*.19);
-  haze(g,w*(.84-.12*sweep),h*.40,w*.61,colors[1],.26+accent*.18);
-  haze(g,w*.64,h*.89,w*.55,VIOLET,.13+accent*.08);
-  g.globalCompositeOperation='source-over';
-  const drift=pointer?(pointer.x-.5)*w*.07:0;
-  for(let i=0;i<145;i++){
-    const z=frac(noise(i+900)+t*.058);
-    const x=frac(noise(i)+z*.36)*w+drift;
-    const y=frac(noise(i+120)+z*.12)*h;
-    g.globalAlpha=.13+z*.44;
-    g.fillStyle=i%6===0?colors[0]:i%7===0?colors[1]:'#c8edff';
-    const r=.65+z*z*1.65;
-    g.fillRect(x,y,r,r);
-  }
-  g.globalAlpha=1;
+  current(g,makeCanvas,w,h,t,id,p,colors,pointer);
   g.save();
   surfaces(g,w,h,t,id,p,colors,pointer,vertical);
   if(id==='cancel'){
-    g.fillStyle='#03091668';
+    g.fillStyle='#03091650';
     g.fillRect(0,0,w,h);
   }else if(id==='origin'||id==='result'){
-    g.fillStyle='#03091630';
+    g.fillStyle='#03091625';
     g.fillRect(0,0,w,h);
   }
   g.restore();
 }
 
-export function energyRelease(g,w,h,x,y,p,colors) {
+export function energyRelease(g,makeCanvas,w,h,x,y,p,colors) {
   const strength=Math.sin(Math.PI*clamp(p))**1.25;
   if(strength<=.001)return;
   const scale=Math.min(w,h);
   g.save();
   g.globalCompositeOperation='lighter';
-  haze(g,x,y,scale*(.14 + .44*p),colors[0],strength*.54);
-  haze(g,x+scale*.02,y,scale*(.12 + .27*p),colors[1],strength*.52);
-  haze(g,x,y,scale*.095,'#fff0b2',strength*.72);
-  for(let i=0;i<3;i++){
-    const rate=clamp((p-i*.10)*1.30);
-    const radius=scale*(.035+rate*.51);
-    const rim=colors[i%2];
-    g.beginPath();
-    g.ellipse(x,y,radius,Math.max(1,radius*(.32+i*.055)),i*.143,0,TAU);
-    g.lineWidth=8-i*1.25;
-    g.strokeStyle=rim+'36';
-    g.globalAlpha=strength*(1-rate);
-    g.stroke();
-    g.strokeStyle=rim;
-    g.lineWidth=1.7;
-    g.stroke();
+  glow(g,makeCanvas,x,y,scale*(.22+.46*p),colors[0],strength*.59);
+  glow(g,makeCanvas,x+scale*.02,y,scale*(.14+.30*p),colors[1],strength*.56);
+  glow(g,makeCanvas,x,y,scale*.13,'#fff0b2',strength*.42);
+  for(let i=0;i<88;i++){
+    const a=noise(i+367)*TAU;
+    const wave=clamp(p*1.1-noise(i+23)*.34);
+    const radius=scale*(.025+.47*wave);
+    const x0=x+Math.cos(a)*radius;
+    const y0=y+Math.sin(a)*radius*(.44+noise(i)*.18);
+    if(i%7===0)glow(g,makeCanvas,x0,y0,4+noise(i+28)*11,colors[i%2],strength*.50);
+    else{
+      g.fillStyle=colors[i%2];
+      g.globalAlpha=strength*(1-wave)*.91;
+      const rr=.75+noise(i+99)*2;
+      g.fillRect(x0,y0,rr,rr);
+    }
   }
   for(let i=0;i<104;i++){
     const a=noise(i+600)*TAU;
@@ -210,7 +177,7 @@ export function energyRelease(g,w,h,x,y,p,colors) {
     const trail=1+.08+velocity*.10;
     g.globalAlpha=gain;
     g.strokeStyle=i%4?colors[i%2]:WHITE;
-    g.lineWidth=i%7===0?2.2:1.0;
+    g.lineWidth=i%7===0?1.8:.8;
     path(g,[[x+dx,y+dy],[x+dx*trail,y+dy*trail]]);
   }
   g.restore();

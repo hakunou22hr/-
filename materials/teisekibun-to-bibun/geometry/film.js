@@ -5,8 +5,8 @@ import { drawSpace, energyRelease } from './space.js';
 import { glyphFlight } from './glyphs.js';
 
 const palette = {
-  gold: '#ffc35b', cyan: '#40e7ff', orchid: '#d26cff', mint: '#64ffc0',
-  orange: '#ff776e', white: '#f4f8ff', blue: '#7293ff',
+  gold: '#ffd495', cyan: '#8be8ff', orchid: '#b79aff', mint: '#9ceccf',
+  orange: '#ff9d8c', white: '#f5f8ff', blue: '#80afff',
 };
 const themes = {
   classroom: ['cyan', 'orchid'], tunnel: ['gold', 'cyan'],
@@ -41,8 +41,8 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
   const cx = w/2;
   const theme = palette[themes[id][0]];
   const colors = themes[id].map(color=>palette[color]);
-  drawSpace(g,w,h,time,id,p,colors,pointer,vertical);
-  if(id==='result') energyRelease(g,w,h,cx,h*.246,(p-.14)/.65,[palette.gold,palette.orchid]);
+  drawSpace(g,makeCanvas,w,h,time,id,p,colors,pointer,vertical);
+  if(id==='result') energyRelease(g,makeCanvas,w,h,cx,h*.304,(p-.14)/.65,[palette.gold,palette.orchid]);
   if (id === 'classroom' || id === 'tunnel') {
     if (pointer) drawCursor(g,w,h,pointer,colors);
     return;
@@ -119,7 +119,7 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
   } else if(id==='cancel'){
     const travel=between(p,.16,.57);
     const vanish=between(p,.56,.73);
-    energyRelease(g,w,h,cx,h*.555,(p-.46)/.45,[palette.orange,palette.cyan]);
+    energyRelease(g,makeCanvas,w,h,cx,h*.555,(p-.46)/.45,[palette.orange,palette.cyan]);
     formula('leftDerivative',cx,.394,'white');
     const flight=between(p,.27,.70);
     const dissolving=between(p,.27,.39);
@@ -146,7 +146,7 @@ export function drawGeometry(g, makeCanvas, w, h, time, vertical=false, pointer=
     const k=between(p,.43,.68);
     formula('upperZero',cx,.378,'orange',.93,1-k);
     formula('lowerZero',cx,.50,'cyan',.93,1-k);
-    energyRelease(g,w,h,cx,h*.44,(p-.40)/.46,[palette.orchid,palette.mint]);
+    energyRelease(g,makeCanvas,w,h,cx,h*.44,(p-.40)/.46,[palette.orchid,palette.mint]);
     spark(g,cx,h*.44,(p-.50)*2.2,palette.mint,w*.24);
     formula('evaluated',cx,.566,'mint',.96,k);
     caption('上端は x−x=0、下端は sin 0=0。');
