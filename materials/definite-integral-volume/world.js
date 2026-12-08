@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeEnvironment} from './environment.js';
 import {samples} from './math.js';
 
 const blue=0x62dfff, gold=0xffc76b, green=0x51f9a4;
@@ -59,7 +60,10 @@ function glass(color, opacity, time) {
         vec3 L=normalize(vec3(sin(time*.38)*.8,.78,.55));
         float shine=pow(abs(dot(N,normalize(L+E))),21.);
         float striation=.5+.5*cos(30.*q.x+7.*q.z);
-        vec3 c=tint*(.58+.78*f)+vec3(.66,.88,1.)*shine*.68+tint*striation*.07;
+        vec3 R=reflect(-E,N);
+        float strip=pow(max(0.,dot(R,normalize(vec3(-.55,.72,.28)))),37.);
+        float rim=pow(1.-abs(dot(N,E)),7.);
+        vec3 c=tint*(.47+.87*f)+vec3(.66,.88,1.)*(shine*.73+strip*.85)+tint*(striation*.08+rim*.65);
         gl_FragColor=vec4(c,clamp(alpha*(.62+1.1*f)+shine*alpha*.28,0.,.94));
       }`,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
 }
@@ -111,11 +115,14 @@ function beam(a,b,r,color,opacity) {
   return mesh;
 }
 
-function particleTexture() {
+function particleTexture(hot=false) {
   const c=document.createElement('canvas');
   c.width=c.height=48;
   const ctx=c.getContext('2d'), g=ctx.createRadialGradient(24,24,0,24,24,24);
-  g.addColorStop(0,'#fff');g.addColorStop(.18,'#eaffff');g.addColorStop(.43,'#75ceff77');g.addColorStop(1,'#51abff00');
+  g.addColorStop(0,'#fff');
+  g.addColorStop(.14,hot?'#fff4d9':'#eaffff');
+  g.addColorStop(.37,hot?'#ffd08480':'#75ceff77');
+  g.addColorStop(1,hot?'#ffb13300':'#51abff00');
   ctx.fillStyle=g;ctx.fillRect(0,0,48,48);
   return new T.CanvasTexture(c);
 }
@@ -151,51 +158,74 @@ export function createWorld(element,{film=false,portrait=false}={}) {
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(portrait?45:37,1,.014,95);
   scene.background=new T.Color(0x020a16);
   const time={value:0};
-  const floor=new T.Mesh(new T.PlaneGeometry(110,72),new T.ShaderMaterial({uniforms:{time,warm:{value:0}},vertexShader:`
-    varying vec2 q;
-    void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
-  `,fragmentShader:`
-    varying vec2 q;uniform float time;uniform float warm;
-    void main(){
-      vec2 p=q-vec2(1.5,0.);
-      float spill=exp(-.18*dot(p,p))*(.7+.3*sin(time*.68));
-      float grid=max(1.-smoothstep(.006,.035,abs(fract(q.x*.5+.5)-.5)),1.-smoothstep(.007,.038,abs(fract(q.y*.5+.5)-.5)));
-      float sweep=exp(-abs(p.y)*2.2)*exp(-abs(p.x)*.22);
-      vec3 c=mix(vec3(.035,.34,.51),vec3(.69,.36,.086),warm);
-      gl_FragColor=vec4(vec3(.008,.024,.047)+c*(.34*spill+.13*grid*exp(-length(p)*.13)+.21*sweep),1.);
-    }`}));
-  floor.rotation.x=-Math.PI/2;floor.position.y=-1.67;scene.add(floor);
-  const sky=new T.Mesh(new T.SphereGeometry(50,20,14),new T.ShaderMaterial({
-    uniforms:{time,warm:floor.material.uniforms.warm},side:T.BackSide,depthWrite:false,
-    vertexShader:'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 q;uniform float time;uniform float warm;void main(){
-      vec3 d=normalize(q);
-      float h=exp(-8.*abs(d.y+.055));
-      float g=pow(max(0.,dot(d,normalize(vec3(.7,.14,-.52)))),8.);
-      float glow=pow(max(0.,dot(d,normalize(vec3(1.,0.,-.08)))),43.);
-      vec3 c=mix(vec3(.016,.18,.30),vec3(.34,.16,.045),warm);
-      gl_FragColor=vec4(vec3(.004,.012,.032)+c*(.42*h+.25*g+.77*glow),1.);
-    }`}));
-  sky.renderOrder=-10;scene.add(sky);
+  const environment=makeEnvironment(51);
+  scene.add(environment.mesh);
   const texture=particleTexture(), fog=particles(null,film?1250:650,texture,false);
   scene.add(fog);
-  const halo=(color,opacity,width,height,x,y,z)=>{
-    const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,color,opacity,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
+  const warmTexture=particleTexture(true);
+  const halo=(color,opacity,width,height,x,y,z,map=texture)=>{
+
+    const sprite=new T.Sprite(new T.SpriteMaterial({map,color,opacity,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
     sprite.scale.set(width,height,1);
     sprite.position.set(x,y,z);
     scene.add(sprite);
     return sprite;
   };
-  const blueLight=halo(0x188dff,.22,14,7,3,-.4,-5);
-  const amberLight=halo(gold,.58,8,7,20,.7,0);
-  let body, interior, mirror, dynamic=new T.Group(), corridor=new T.Group(), previous, solid;
-  scene.add(dynamic,corridor);
-  for(let i=0;i<33;i++){
-    const frame=plane(-14+1.13*i,5.5,gold,.12,time);
-    frame.position.y=.78;
-    corridor.add(frame);
+  const blueLight=halo(0x188dff,.21,7,5,3,-.4,-4.8);
+  const amberLight=halo(gold,.58,10,8,22,.95,0,warmTexture);
+  const laserSpark=halo(0xffbc62,0,1.8,1.8,0,0,0,warmTexture);
+  const laserSource=halo(0xffb049,0,2.1,2.1,0,0,-4.7,warmTexture);
+  const plateShape=new T.Shape();
+  plateShape.moveTo(-.45,-.79);plateShape.lineTo(.45,-.79);plateShape.lineTo(.45,.79);
+  plateShape.lineTo(-.45,.79);plateShape.closePath();
+  const aperture=new T.Path();
+  aperture.moveTo(-.19,-.26);aperture.lineTo(-.19,.26);aperture.lineTo(.19,.26);
+  aperture.lineTo(.19,-.26);aperture.closePath();
+  plateShape.holes.push(aperture);
+  const opticalBlank=new T.ExtrudeGeometry(plateShape,{depth:.13,steps:1,bevelEnabled:true,bevelThickness:.055,bevelSize:.047,bevelSegments:2,curveSegments:4});
+  const optics=new T.Group();
+  const opticalGlass=glass(0xffbd6e,.37,time);
+  const opticalBase=new T.MeshBasicMaterial({color:0x211b19});
+  const baseShape=new T.BoxGeometry(1.12,.16,.41);
+  for(let i=0;i<4;i++){
+    const z=-4.55+i*.79;
+    const block=new T.Mesh(opticalBlank,opticalGlass);
+    block.position.set(0,-.71,z);
+    optics.add(block);
+    const base=new T.Mesh(baseShape,opticalBase);
+    base.position.set(0,-1.55,z+.065);
+    optics.add(base);
   }
-  for(const z of [-2.73,2.73]) corridor.add(beam([-14,-1.58,z],[23,-1.58,z],.022,gold,.54));
+  scene.add(optics);
+  const projection=halo(0x75dcff,0,4.8,3.2,2,-.8,0);
+  const highlight=halo(0xb3edff,0,1,1,2,.88,.45);
+  const platform=halo(0x21baff,0,4.7,4.7,2,-1.45,0);
+  let body, interior, sparks, mirror, dynamic=new T.Group(), corridor=new T.Group(), previous, solid;
+  scene.add(dynamic,corridor);
+  const edgeMaterial=new T.MeshBasicMaterial({color:0xffce82});
+  const innerEdgeMaterial=new T.MeshBasicMaterial({color:0xa3663a});
+  const glassPlate=new T.BoxGeometry(.105,4.12,4.39);
+  const edgeVertical=new T.BoxGeometry(.075,4.12,.021);
+  const edgeHorizontal=new T.BoxGeometry(.075,.021,4.39);
+  for(let i=0;i<28;i++){
+    const panel=new T.Group();
+    panel.position.set(-13.5+1.37*i,.48,0);
+    panel.add(new T.Mesh(glassPlate,glass(0x88b9d5,.023,time)));
+    for(const z of [-2.19,2.19]){
+      const edge=new T.Mesh(edgeVertical,edgeMaterial);
+      edge.position.z=z;
+      panel.add(edge);
+    }
+    for(const y of [-2.06,2.06]){
+      const edge=new T.Mesh(edgeHorizontal,innerEdgeMaterial);
+      edge.position.y=y;
+      panel.add(edge);
+    }
+    corridor.add(panel);
+  }
+  for(const z of [-2.19,2.19]){
+    corridor.add(beam([-14,-1.54,z],[24,-1.54,z],.023,0xffbe69,.66));
+  }
   let lastKey='', labels=[];
   const resize=()=>{
     renderer.setSize(element.clientWidth,element.clientHeight,false);
@@ -213,26 +243,54 @@ export function createWorld(element,{film=false,portrait=false}={}) {
     const center=sMid(s);
     time.value=t;
     if(s!==solid){
-      if(body){[body,interior,mirror].forEach(dispose);}
+      if(body){[body,interior,sparks,mirror].forEach(dispose);}
       body=shell(s,s.a,s.b,blue,opacity,time,{rows:40});
       mirror=shell(s,s.a,s.b,blue,.045,time,{rows:28,wire:false});
-      mirror.scale.y=-.45;mirror.position.y=-1.71;
-      interior=particles(s,film?1650:850,texture,true);
-      scene.add(body,interior,mirror);solid=s;
+      mirror.scale.y=-.78;mirror.position.y=-3.34;
+      interior=particles(s,film?4100:1300,texture,true);
+      sparks=particles(s,film?110:44,texture,true);
+      sparks.material.size=.13;
+      scene.add(body,interior,sparks,mirror);solid=s;
     }
-    const hot=floor.material.uniforms.warm.value=warm;
+    const hot=warm;
+    const ambience=environment.uniforms;
+    ambience.moment.value=t;
+    ambience.theme.value=stage==='corridor'?1:state.laser ? .91:Math.min(.83,warm*.83);
+    ambience.laserX.value=x;
+    ambience.laserOn.value=state.laser??0;
+    ambience.panelRun.value=stage==='corridor'?1:0;
     blueLight.material.opacity=(stage==='corridor'?.05:.33)*glow;
-    amberLight.material.opacity=(stage==='corridor'?.9:(hot*.33))*glow;
+    amberLight.material.opacity=(stage==='corridor'?.28:(hot*.21))*glow;
+    const laserStrength=state.laser??0;
+    optics.visible=laserStrength>.35;
+    optics.position.x=x;
+    laserSource.position.x=x;
+    laserSource.material.opacity=laserStrength*.82;
+    laserSpark.position.x=x;
+    laserSpark.material.opacity=laserStrength*.58;
     const tint=new T.Color(blue).lerp(new T.Color(gold),stage==='cut'?hot*.25:hot);
     body.children[0].material.uniforms.tint.value.copy(tint);
     body.children[0].material.uniforms.alpha.value=opacity*(.5+.5*opening);
     for(const child of body.children.slice(1)){child.material.color.copy(tint);child.material.opacity=glow*opening*.68;}
     body.visible=stage!=='corridor'&&stage!=='sum';
-    mirror.visible=body.visible;
+    mirror.visible=body.visible&&stage!=='delta';
+    const bluePhase=(stage==='birth'||stage==='shell')*(1-warm);
+    projection.position.x=center;
+    projection.material.opacity=bluePhase*.36*glow;
+    platform.position.x=center;
+    platform.material.opacity=bluePhase*.37*glow;
+    highlight.position.set(center + .65*Math.sin(t*.8),.72,.32);
+    highlight.material.opacity=bluePhase*.5*opening*glow;
+    sparks.visible=body.visible;
+    sparks.material.opacity=glow*.79;
+    sparks.material.color.copy(tint);
+    sparks.geometry.setDrawRange(0,Math.round(sparks.geometry.attributes.position.count*density));
+    sparks.scale.setScalar(1+(1-opening)*3.4);
+    sparks.position.x=center*(1-sparks.scale.x);
     interior.visible=body.visible;
     body.scale.setScalar(.75+.25*opening);body.position.x=center*(1-body.scale.x);
     mirror.children[0].material.uniforms.tint.value.copy(tint);
-    mirror.children[0].material.uniforms.alpha.value=.065*glow;
+    mirror.children[0].material.uniforms.alpha.value=.095*glow;
     interior.scale.setScalar(1+(1-opening)*2.8);
     interior.position.set(center*(1-interior.scale.x),0,0);
     interior.material.color.copy(tint);
@@ -242,7 +300,7 @@ export function createWorld(element,{film=false,portrait=false}={}) {
     fog.geometry.setDrawRange(0,Math.round(fog.geometry.attributes.position.count*density));
     fog.material.opacity=.46*glow;
     fog.position.x=(t*.32)%7;
-    corridor.visible=stage==='corridor'||Boolean(state.backdrop);
+    corridor.visible=stage==='corridor'||(!film&&Boolean(state.backdrop));
     const key=[stage,x,dx,n,fraction,spacing,planeOpacity,extract,state.compare,state.laser,state.endpoints,state.white,warm,glow].join('|');
     if(key!==lastKey||previous!==s){
       dispose(dynamic);dynamic=new T.Group();scene.add(dynamic);
@@ -266,8 +324,10 @@ export function createWorld(element,{film=false,portrait=false}={}) {
         dynamic.add(slice);
         labels.push(['S(x)',[x+extract*.15,s.rx(x)+.22+extract*.12,extract*1.23]]);
         if(state.laser) {
-          dynamic.add(beam([x,0,-7],[x,0,3.1],.018,gold,.60),
-            beam([x,0,-7],[x,0,3.1],.085,gold,.16));
+          dynamic.add(beam([x,0,-5.05],[x,0,3.1],.014,0xffedbd,.94),
+            beam([x,0,-5.05],[x,0,3.1],.045,0xff9729,.29),
+            beam([x,0,-5.05],[x,0,3.1],.096,0xff741c,.095),
+            beam([x,0,-5.05],[x,0,3.1],.18,0xff8625,.039));
         }
       }
       if(stage==='delta'&&dx!==0){
@@ -293,8 +353,9 @@ export function createWorld(element,{film=false,portrait=false}={}) {
     }
     let target=new T.Vector3(state.focus??center,state.height??0,0);
     if(stage==='corridor'){
-      camera.position.set(state.travel??-12,.77,1.7);
-      target.set(14,.76,0);
+      const travel=state.travel??-12;
+      camera.position.set(travel,.72,1.17+.48*Math.sin(travel*.22));
+      target.set(20,.95,-.24);
     }else{
       const az=state.az??view.az, el=state.el??view.el;
       const distance=(state.distance??(portrait?9:8.8))/view.zoom;

@@ -39,7 +39,7 @@ function wide(t) {
     const tick=p<.16?'1':p<.32?'0.1':p<.48?'0.01':'0.001';
     const formula=p<.54?format(String.raw`${D}\approx ${tick}`,String.raw`${quotient}\simeq ${S}`):p<.77?String.raw`\lim_{\Delta x\to 0}${quotient}=${S}`:derivative;
     return [{stage:dx?'delta':'cut',x:1.2,dx,az:linear(.33,.06,p),focus:linear(1.95,1.2,p),distance:linear(8,4.3,p),warm:p>.77?.72:.3,
-      white:p>.77,backdrop:p<.67},'微分の誕生',p<.77?'厚さを \n0 に近づける。':'体積を微分すると\n断面積になる。',formula,
+      white:p>.77},'微分の誕生',p<.77?'厚さを \n0 に近づける。':'体積を微分すると\n断面積になる。',formula,
       p<.65?'断面積が連続なら、厚さで割った値は S(x) に近づく。':p<.77?'負の Δx でも同じ極限になる。':'断面そのものの厚さは 0。'];
   }
   if(t<73){
@@ -50,7 +50,7 @@ function wide(t) {
   }
   const p=(t-73)/14;
   return [{stage:p<.54?'shell':'birth',opening:p>.91?1-.85*ease((p-.91)/.09):1,
-    endpoints:p<.54,distance:linear(8.9,9.8,p),az:linear(-.35,.69,p),warm:linear(.32,1,p),backdrop:p>.52},
+    endpoints:p<.54,distance:linear(8.9,9.8,p),az:linear(-.35,.69,p),warm:linear(.32,1,p)},
     '体積の公式','断面積を積分して\n立体の体積へ。',p<.6?format(String.raw`V(b)-V(a)&=\int_a^b V'(x)\,dx`,String.raw`&=\int_a^b S(x)\,dx`):integral,
     p<.6?'V(a)＝0、V(b)＝V。微積分の基本定理を使う。':'断面積の小さな積み重ねが、全体の体積になる。'];
 }
@@ -60,8 +60,9 @@ function vertical(t) {
     '立体の中に眠る\n無限の断面','','立体を切ると、何が見える？'];
   if(t<12)return [{stage:'cut',x:linear(.55,3.5,(t-7)/5),az:linear(.64,1.13,(t-7)/5),laser:1,warm:.6},
     '黄金の切断面','切る位置が変わる',S,'切断面は x 軸に垂直。'];
+  if(t<13.2)return [{stage:'corridor',travel:linear(-10,-2,(t-12)/1.2),warm:1},'ガラスの回廊','二枚の平面を近づける','',''];
   if(t<17){
-    const p=(t-12)/5;
+    const p=(t-13.2)/3.8;
     return [{stage:'delta',x:1.24,dx:10**(-2*ease(p)),az:.21,warm:.28,compare:p<.55},
       '微小体積','薄い層を柱体で近似',approx,'断面積 × 厚さで近似する。'];
   }
@@ -69,7 +70,7 @@ function vertical(t) {
     t<19?String.raw`\lim_{\Delta x\to0}${quotient}=${S}`:derivative,'体積の変化率が断面積になる。'];
   if(t<25)return [{stage:'sum',n:2**Math.min(7,1+Math.floor((t-21)*1.8)),spacing:1.7*(1-ease((t-21)/4)),az:linear(-.65,.55,(t-21)/4),warm:.48},
     '断面の積み重ね','分割を細かく','','柱体の体積の和は、もとの体積に近づく。'];
-  return [{stage:'birth',opening:1-.75*ease((t-27.32)/.68),az:linear(.58,-.26,(t-25)/3),warm:1,backdrop:true},
+  return [{stage:'birth',opening:1-.75*ease((t-27.32)/.68),az:linear(.58,-.26,(t-25)/3),warm:1},
     '体積の公式','断面積を積分する',integral,''];
 }
 
