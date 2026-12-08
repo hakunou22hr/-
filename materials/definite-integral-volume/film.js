@@ -30,7 +30,7 @@ function wide(t) {
   if(t<47){
     const p=(t-36)/11;
     return [{stage:p<.32?'cut':'delta',x:1.2,dx:1,az:linear(.55,.26,p),warm:.22,compare:p>.52,endpoints:p<.44},
-      '微小体積','薄い立体を\n柱体で近似する。',p<.32?String.raw`V(x)=\int_a^x S(u)\,du`:p<.55?String.raw`${V}=V(x+${D})-V(x)`:approx,
+      '微小体積','薄い立体を\n柱体で近似する。',p<.32?String.raw`V(x)\quad(a\le x\le b)`:p<.55?String.raw`${V}=V(x+${D})-V(x)`:approx,
       p<.32?'V(x) は a から x までの体積。':p<.55?'x と x＋Δx の間の薄い立体に注目。':'底面積 × 高さ。曲面と柱体には差がある。'];
   }
   if(t<62){
