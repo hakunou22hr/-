@@ -13,7 +13,7 @@ const green=text=>color('green',text);
 
 const proof=[
   {stage:'cut',tex:String.raw`V(x)=\text{区間 }[a,x]\text{ にある立体の体積}`,why:'x に垂直な平面を動かし、a から切断位置までの体積を V(x) とおく。'},
-  {stage:'delta',tex:String.raw`\Delta V=V(x+\Delta x)-V(x)\simeq S(x)\Delta x`,why:'厚さが小さいと断面積の変化も小さい。底面積 S(x)、高さ |Δx| の柱体で近似し、Δx が負なら増分に負の符号を付ける。'},
+  {stage:'delta',tex:String.raw`\Delta V=V(x+\Delta x)-V(x)\fallingdotseq S(x)\Delta x`,why:'厚さが小さいと断面積の変化も小さい。底面積 S(x)、高さ |Δx| の柱体で近似し、Δx が負なら増分に負の符号を付ける。'},
   {stage:'delta',tex:String.raw`\lim_{\Delta x\to0}\frac{\Delta V}{\Delta x}=S(x)`,why:'二つの位置の間で断面積の最小値と最大値を考えると、ΔV/Δx はその間にある。断面積が連続なので、両方とも S(x) に近づく。負の Δx でも同様。'},
   {stage:'cut',tex:String.raw`V'(x)=S(x)`,why:'差商の極限は微分の定義そのもの。断面の厚さは 0 で、ここでは体積の変化率を求めている。'},
   {stage:'sum',tex:String.raw`V(b)-V(a)=\int_a^b V'(x)\,dx=\int_a^b S(x)\,dx`,why:'微積分の基本定理を V に使い、V′(x) を S(x) で置き換える。'},
@@ -21,9 +21,9 @@ const proof=[
 ];
 
 const questions=[
-  {solid:'cylinder',title:'断面積が一定の立体',question:String.raw`0\le x\le 3,\quad S(x)=4`,hint:'断面積が一定なら、底面積に高さを掛ける。',answer:String.raw`V=\int_0^3 4\,dx=[4x]_0^3=12`},
-  {solid:'cone',title:'断面積が二次式の立体',question:String.raw`0\le x\le 2,\quad S(x)=x^2`,hint:'x² の原始関数は x³/3。',answer:String.raw`V=\int_0^2 x^2\,dx=\left[\frac{x^3}{3}\right]_0^2=\frac83`},
-  {solid:'sphere',title:'半径 r の球',question:String.raw`S(x)=\pi(r^2-x^2)\quad(-r\le x\le r)`,hint:'中心からの距離が |x| の断面では、切り口の半径と |x| が直角三角形の二辺になる。',answer:String.raw`V=\pi\left[r^2x-\frac{x^3}{3}\right]_{-r}^{r}=\frac43\pi r^3`},
+  {solid:'cylinder',title:'断面積が一定の立体',question:String.raw`0\leqq x\leqq 3,\quad S(x)=4`,hint:'断面積が一定なら、底面積に高さを掛ける。',answer:String.raw`V=\int_0^3 4\,dx=[4x]_0^3=12`},
+  {solid:'cone',title:'断面積が二次式の立体',question:String.raw`0\leqq x\leqq 2,\quad S(x)=x^2`,hint:'x² の原始関数は x³/3。',answer:String.raw`V=\int_0^2 x^2\,dx=\left[\frac{x^3}{3}\right]_0^2=\frac83`},
+  {solid:'sphere',title:'半径 r の球',question:String.raw`S(x)=\pi(r^2-x^2)\quad(-r\leqq x\leqq r)`,hint:'中心からの距離が |x| の断面では、切り口の半径と |x| が直角三角形の二辺になる。',answer:String.raw`V=\pi\left[r^2x-\frac{x^3}{3}\right]_{-r}^{r}=\frac43\pi r^3`},
 ];
 
 export function startLesson(){
@@ -126,7 +126,8 @@ export function startLesson(){
       const exact=volume(s,s.a,s.b);
       const estimate=samples(s,n,fraction).reduce((sum,{point,dx})=>sum+s.area(point)*dx,0);
       results.innerHTML=row('柱体の体積の和',fmt(estimate))+row('正確な体積',fmt(exact))+row('絶対誤差',fmt(Math.abs(exact-estimate)))+
-        '<div class="equation">'+eq(String.raw`\lim_{n\to\infty}\sum_{k=1}^n S(\xi_k)\Delta x=\int_a^b S(x)\,dx`)+'</div>';
+        '<p>xₖ は第 k 区間の標本点です。</p>'+
+        '<div class="equation">'+eq(String.raw`\lim_{n\to\infty}\sum_{k=1}^n S(x_k)\Delta x=\int_a^b S(x)\,dx`)+'</div>';
     }
     if(mode==='proof'){
       $('#previous').disabled=step===0;
