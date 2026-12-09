@@ -364,9 +364,9 @@ function mode(id) {
   }
   cancelAnimationFrame(labFrame);
   duration = Number(id);
-  video.src = `../../media/sine-zero-lab/sine-equation-${duration}s.mp4?v=zero-cinema-v4`;
+  video.src = `../../media/sine-zero-lab/sine-equation-${duration}s.mp4?v=zero-cinema-v5`;
   $("#film").classList.toggle("film-portrait", duration === 30);
-  video.poster = `../../media/sine-zero-lab/poster-${duration}s.jpg?v=zero-cinema-v4`;
+  video.poster = `../../media/sine-zero-lab/poster-${duration}s.jpg?v=zero-cinema-v5`;
   $("#download-film").href = video.src;
   $("#film-heading").textContent =
     duration === 90

@@ -14,9 +14,8 @@ class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 
 def changed(t,duration):
- # Re-render factor explanations and the negative-height exploration.
- # Short edit maps these normalized boundaries to 3–7 and 13–24 seconds.
- return (12 <= t < 25 or 43 <= t < 70) if duration==90 else (3 <= t < 7 or 13 <= t < 24)
+ # Enlarged opening diagram; final captions use stacked radian fractions.
+ return (t < 12 or 79 <= t < 85) if duration==90 else (t < 3 or 24 <= t < 30)
 def read_exact(stream,n):
  data=stream.read(n)
  while len(data)<n:

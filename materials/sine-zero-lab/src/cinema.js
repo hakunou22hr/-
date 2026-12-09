@@ -99,15 +99,21 @@ export class Cinema {
     const captionText = filmCaption(this.time, this.duration);
     if (caption.dataset.caption !== captionText) {
       caption.dataset.caption = captionText;
+      const fractions = {
+        "−1/2": "-\\frac{1}{2}",
+        "7π/6": "\\frac{7\\pi}{6}",
+        "11π/6": "\\frac{11\\pi}{6}",
+      };
       caption.replaceChildren(
-        ...captionText.split("−1/2").flatMap((part, i) => {
-          if (!i) return [document.createTextNode(part)];
+        ...captionText.split(/(−1\/2|11π\/6|7π\/6)/).map((part) => {
+          if (!fractions[part]) return document.createTextNode(part);
           const fraction = document.createElement("span");
-          tex(fraction, "-\\frac{1}{2}");
-          return [fraction, document.createTextNode(part)];
+          tex(fraction, fractions[part]);
+          return fraction;
         }),
       );
     }
+
     if (scene === 0) {
       show("algebra");
       node.algebra.style.top = `${36 - 17 * smooth((t - 2.5) / 4.5)}%`;
@@ -131,10 +137,7 @@ export class Cinema {
       }
     }
     if (scene === 1) {
-      math(
-        "factor-main",
-        t < 16 ? "2t^2+t=0" : "t(2t+1)=0",
-      );
+      math("factor-main", t < 16 ? "2t^2+t=0" : "t(2t+1)=0");
       if (t >= 18) {
         show("factors");
         const p = smooth((t - 18) / 2);

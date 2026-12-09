@@ -732,8 +732,8 @@ export class World {
     this.starMaterial.uniforms.uEnergy.value = s.energy;
     this.starMaterial.uniforms.uColor.value.copy(selected);
     this.math.visible = lab || stage !== 1;
-    this.math.scale.setScalar(!lab && stage === 0 ? 0.5 : 1);
-    this.math.position.y = !lab && stage === 0 ? -1.35 : 0;
+    this.math.scale.setScalar(1);
+    this.math.position.y = !lab && stage === 0 ? -0.8 : 0;
     this.circle.geometry.setDrawRange(
       0,
       Math.ceil((lab ? 1 : s.circle) * 256) * 36,
@@ -933,6 +933,7 @@ export class World {
       ring: this.rings[0].group.rotation.z,
       ringCenter: this.rings[0].group.position.toArray(),
       ringScale: this.rings[0].group.scale.x,
+      mathScale: this.math.scale.x,
       backgroundTime: this.clock,
       backgroundMotionClock: this.backgroundClock,
       gridZ: this.grid.position.z,
