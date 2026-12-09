@@ -1,0 +1,8 @@
+{
+  "id": "sine-zero-lab",
+  "name": "三角方程式：単位円で見つける4つの解",
+  "subject": "数学Ⅱ",
+  "unit": "三角関数／三角方程式",
+  "description": "2sin²θ＋sinθ＝0を、90秒・30秒の動画と連動する単位円・正弦グラフで探究。因数分解、基準角、端点の扱いを確かめる。",
+  "thumbnail": "thumbnail.svg"
+}

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#080e1d" />
+    <title>三角方程式｜単位円で見つける4つの解</title>
+  </head>
+  <body>
+    <header>
+      <a href="../../">← 教材ライブラリ</a><span>数学Ⅱ / 三角関数</span
+      ><button id="reset">初期画面へ</button>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">SINE / ZERO LAB</p>
+          <h1>同じ高さに、<br /><em>答えがある。</em></h1>
+          <p class="lead">
+            円の回転が、波になる。<br />4つの解が見つかる瞬間を、動かして確かめよう。
+          </p>
+        </div>
+        <div class="problem">
+          <span>今回のミッション</span>
+          <div data-tex="2\sin^2\theta+\sin\theta=0"></div>
+          <p data-tex="0\leqq\theta<2\pi"></p>
+          <small>sin²θ は (sin θ)² のこと。sin(2θ)とは異なります。</small>
+        </div>
+      </section>
+      <nav class="tabs" aria-label="教材モード">
+        <button data-mode="explore" class="active">動かして探究</button
+        ><button data-mode="90">90秒で理解</button
+        ><button data-mode="30">30秒で復習</button>
+      </nav>
+      <section id="film" hidden>
+        <div class="film-title">
+          <div>
+            <span class="eyebrow">MATH IN MOTION</span>
+            <h2 id="film-heading">90秒で理解する</h2>
+          </div>
+          <a id="download-film" download>MP4をダウンロード ↓</a>
+        </div>
+        <video
+          id="video"
+          controls
+          playsinline
+          preload="metadata"
+          aria-label="三角方程式の解説動画"
+        ></video>
+        <p class="film-note">
+          1280×720 / 30fps /
+          字幕・オリジナルBGM付き（読み上げなし）。音量はプレーヤーで調整できます。
+        </p>
+        <div id="chapters" class="chapter-list"></div>
+      </section>
+      <section id="explore">
+        <div class="experiment-toolbar">
+          <div>
+            <span class="eyebrow">LIVE EXPERIMENT</span>
+            <h2>円の高さを、波の上で追いかける。</h2>
+          </div>
+          <label
+            ><input id="show-answers" type="checkbox" />解の位置を表示</label
+          >
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="scene" aria-label="連動する単位円と正弦のグラフ"></canvas>
+        </div>
+        <div class="control-panel">
+          <label class="theta-label"
+            >角度 θ <output id="angle"></output
+            ><input
+              id="theta"
+              aria-label="角度θ"
+              type="range"
+              min="0"
+              max="6.283184307179586"
+              step="0.000001"
+              value="0.8"
+          /></label>
+          <div class="transport">
+            <button id="play">▶ 回転する</button><button id="back">−1°</button
+            ><button id="forward">＋1°</button
+            ><label
+              >速さ<select id="speed" aria-label="回転速度">
+                <option value=".25">ゆっくり</option>
+                <option value=".65" selected>標準</option>
+                <option value="1.3">速い</option>
+              </select></label
+            >
+          </div>
+          <div class="readouts">
+            <div>
+              <small>単位円の高さ</small><strong id="sin-value"></strong
+              ><span>sin θ</span>
+            </div>
+            <div>
+              <small>もう一つの因数</small><strong id="second-value"></strong
+              ><span>2 sin θ + 1</span>
+            </div>
+            <div>
+              <small>元の式の値</small><strong id="result-value"></strong
+              ><span>2 sin²θ + sin θ</span>
+            </div>
+          </div>
+          <p class="approx-note">
+            数値は近似表示です。解の位置へのボタンでは、正確な弧度法の角を選びます。
+          </p>
+          <div class="filters">
+            <span>探す高さ</span
+            ><button class="active" data-target="0">sin θ = 0</button
+            ><button data-target="-0.5">sin θ = −1/2</button
+            ><label
+              ><input id="reduced" type="checkbox" />発光・軌跡を止める</label
+            >
+          </div>
+          <p id="status" aria-live="polite"></p>
+          <div id="root-buttons" class="root-buttons" hidden></div>
+        </div>
+      </section>
+      <section class="learning-grid">
+        <article class="card">
+          <span class="eyebrow">01 / PREDICT</span>
+          <h2>答えを見る前に、予想しよう。</h2>
+          <p>0 ≦ θ &lt; 2π において、この方程式を満たす角はいくつありそう？</p>
+          <fieldset>
+            <legend>解の個数を予想</legend>
+            <label><input type="radio" name="prediction" value="2" />2個</label
+            ><label><input type="radio" name="prediction" value="3" />3個</label
+            ><label><input type="radio" name="prediction" value="4" />4個</label
+            ><label
+              ><input type="radio" name="prediction" value="5" />5個</label
+            >
+          </fieldset>
+          <label
+            >理由を書こう<textarea
+              id="reason"
+              placeholder="円のどこに解があると思う？"
+            ></textarea></label
+          ><button id="check-prediction">予想を記録して実験</button>
+          <p id="prediction-result" role="status"></p>
+        </article>
+        <article class="card">
+          <span class="eyebrow">02 / DISCOVER</span>
+          <h2>式を2つの条件に分ける。</h2>
+          <div data-tex="\sin\theta(2\sin\theta+1)=0"></div>
+          <div class="branches">
+            <div>
+              <span>A</span>
+              <p data-tex="\sin\theta=0"></p>
+            </div>
+            <div>
+              <span>B</span>
+              <p data-tex="\sin\theta=-\frac12"></p>
+            </div>
+          </div>
+          <p>積が0になるには、少なくとも一方の因数が0になればよい。</p>
+          <button id="hint">ヒントを1つ見る</button>
+          <p id="hint-text"></p>
+          <p class="warning">sin θ で割ると、sin θ＝0 の解を失うので注意。</p>
+        </article>
+      </section>
+      <section class="card solution">
+        <div>
+          <span class="eyebrow">03 / VERIFY</span>
+          <h2>見つけた角を、式に戻す。</h2>
+          <button id="reveal">解説と4つの解を表示</button>
+        </div>
+        <div id="explanation" hidden>
+          <div class="solution-grid">
+            <div>
+              <h3>高さが0のとき</h3>
+              <div data-tex="\theta=0,\ \pi"></div>
+              <p>単位円とx軸の交点。2πは指定された範囲に含まれません。</p>
+            </div>
+            <div>
+              <h3>高さが−1/2のとき</h3>
+              <div
+                data-tex="\pi+\frac\pi6=\frac{7\pi}6,\quad 2\pi-\frac\pi6=\frac{11\pi}6"
+              ></div>
+              <p>基準角はπ/6。第3・第4象限の2つの交点です。</p>
+            </div>
+          </div>
+          <div
+            class="final-answer"
+            data-tex="\boxed{\theta=0,\ \pi,\ \frac{7\pi}6,\ \frac{11\pi}6}"
+          ></div>
+          <p
+            data-tex="\sin\theta=0\Rightarrow 2\cdot0^2+0=0,\qquad\sin\theta=-\frac12\Rightarrow 2\cdot\frac14-\frac12=0"
+          ></p>
+          <p class="warning">
+            0 と 2π
+            は円では同じ点ですが、角度の範囲では区別します。0は含み、2πは含みません。
+          </p>
+        </div>
+      </section>
+      <section class="learning-grid">
+        <article class="card">
+          <span class="eyebrow">04 / CHECK</span>
+          <h2>端点まで分かった？</h2>
+          <label
+            >2πを解に加えてよい？<select id="endpoint">
+              <option value="">選んでください</option>
+              <option value="yes">よい：同じ点だから</option>
+              <option value="no">よくない：範囲に含まれないから</option>
+            </select></label
+          ><button id="check-endpoint">答え合わせ</button>
+          <p id="endpoint-result" role="status"></p>
+        </article>
+        <article class="card">
+          <span class="eyebrow">05 / REFLECT</span>
+          <h2>円と式を結びつけて説明しよう。</h2>
+          <label
+            >sin θ で割らずに因数分解する理由と、解が4つになる理由<textarea
+              id="reflection"
+              placeholder="式と単位円の両方を使って説明しよう。"
+            ></textarea></label
+          ><small
+            >入力はこのページを開いている間だけ保持します。外部へ送信しません。</small
+          >
+        </article>
+      </section>
+      <section class="resources">
+        <div>
+          <h2>授業で使う</h2>
+          <p>印刷用ワークシートと教師用解答をダウンロードできます。</p>
+        </div>
+        <a href="../../media/sine-zero-lab/worksheet.pdf" download
+          >ワークシート・解答 PDF ↓</a
+        ><button id="teacher">教師用のポイント</button>
+        <div id="teacher-notes" hidden>
+          <p>
+            まず「何個か」を予想させる→因数分解後に高さ0と−1/2を別々に探索→4つを統合→端点を確認。90秒版は導入・解説、30秒版は授業末の想起に使用。基準角π/6と象限を言葉で説明させる。
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../../">教材一覧に戻る</a
+      ><span>SINE / ZERO LAB — 円で探究する三角方程式</span>
+    </footer>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

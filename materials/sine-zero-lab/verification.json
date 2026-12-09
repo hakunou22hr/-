@@ -1,0 +1,108 @@
+{
+  "problem": "2 sin²θ + sinθ = 0, 0 ≦ θ < 2π",
+  "solutions": [
+    "0",
+    "π",
+    "7π/6",
+    "11π/6"
+  ],
+  "baseMain": "b5e7b5bad8fc795c425c663df0e165d6fa4ebc24",
+  "mathTests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "sourceBuild": {
+    "result": "PASS",
+    "modules": 3506,
+    "publicDir": false,
+    "note": "全エントリをビルド。既存の大容量動画の重複コピーは作業ディスク制約のため除外。通常ビルドは既存publicコピー中の容量不足で完了できなかった。ソースエラーではない。"
+  },
+  "typecheck": "npm run lint PASS",
+  "catalogSuite": {
+    "passed": 9,
+    "failed": 1,
+    "existingFailure": "atem-operation-trainingにサムネイル未登録。新規教材を含めないmainファイルの独立検証でも同じ1件の失敗を再現。"
+  },
+  "browser": {
+    "browser": "151.0.7922.173",
+    "devices": [
+      {
+        "device": "desktop",
+        "result": "PASS",
+        "checks": "一覧・数式・4解・端点・因数・スライダー・再生停止・コマ送り・解説・正誤判定・リセット・横溢れ・90秒/30秒のメディア再生とシーク"
+      },
+      {
+        "device": "iPhone",
+        "result": "PASS",
+        "checks": "一覧・数式・4解・端点・因数・スライダー・再生停止・コマ送り・解説・正誤判定・リセット・横溢れ・90秒/30秒のメディア再生とシーク"
+      },
+      {
+        "device": "iPad",
+        "result": "PASS",
+        "checks": "一覧・数式・4解・端点・因数・スライダー・再生停止・コマ送り・解説・正誤判定・リセット・横溢れ・90秒/30秒のメディア再生とシーク"
+      }
+    ],
+    "javascriptErrors": [],
+    "httpErrors": [],
+    "pdfPages": 2,
+    "limitation": "Linux Chromiumによる画面とタッチ環境の模擬。Windows/iPhone/iPad実機およびSafari未検証。"
+  },
+  "videoDecode": "最終MP4の全フレームをFFmpegでデコードしエラーなし",
+  "films": [
+    {
+      "file": "public/media/sine-zero-lab/sine-equation-90s.mp4",
+      "sha256": "c375f4333c7a21b78dfd7cdd301295716a00d0731e0b1858d59c3ed6fc128fd0",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "30/1",
+            "nb_frames": "2700"
+          },
+          {
+            "codec_name": "aac",
+            "r_frame_rate": "0/0",
+            "nb_frames": "4220"
+          }
+        ],
+        "format": {
+          "duration": "90.000000",
+          "size": "4022209"
+        }
+      }
+    },
+    {
+      "file": "public/media/sine-zero-lab/sine-equation-30s.mp4",
+      "sha256": "d5e4f35e5fce646ca3d01d6bbb2c8624368c09362e4dab641a773f6b8d01c4bb",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "30/1",
+            "nb_frames": "900"
+          },
+          {
+            "codec_name": "aac",
+            "r_frame_rate": "0/0",
+            "nb_frames": "1408"
+          }
+        ],
+        "format": {
+          "duration": "30.000000",
+          "size": "1605788"
+        }
+      }
+    }
+  ],
+  "audio": "オリジナル合成BGM、字幕焼き込み、ナレーションなし",
+  "pdf": "worksheet.pdf: A4・2ページ。学生用ワークシートと教師用解答。",
+  "deployment": "main未マージ、本番Pages未検証"
+}
