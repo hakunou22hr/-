@@ -3,6 +3,7 @@
   "name": "三角方程式：単位円で見つける4つの解",
   "subject": "数学Ⅱ",
   "unit": "三角関数／三角方程式",
-  "description": "2sin²θ＋sinθ＝0を、90秒・30秒の動画と連動する単位円・正弦グラフで探究。因数分解、基準角、端点の扱いを確かめる。",
-  "thumbnail": "thumbnail.svg"
+  "description": "実際の3D空間を飛ぶ90秒映画・縦型30秒動画と、2D/3Dの単位円探究で2sin²θ＋sinθ＝0を解く。4つの交点、基準角、端点を確かめる。",
+  "thumbnail": "thumbnail.svg",
+  "revision": "zero-cinema-v2"
 }

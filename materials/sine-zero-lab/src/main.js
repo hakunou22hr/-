@@ -1,6 +1,14 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import "./style.css";
+import "./cinema.css";
+import {
+  filmState,
+  pointAt as pointDegrees,
+  rawTime,
+  CUTS,
+  intersections as cinemaIntersections,
+} from "./cinema-model.mjs";
 import {
   TAU,
   roots,
@@ -40,7 +48,18 @@ function glow(x, y, col, r = 5) {
   ctx.fill();
   ctx.shadowBlur = 0;
 }
+let filmCinema = null,
+  liveCinema = false,
+  lab3d = null,
+  labView = "2d",
+  labFrame = 0,
+  labClock = 0,
+  labLast = 0,
+  labLastHit = -99,
+  labWasMatch = false,
+  labDirty = true;
 function draw() {
+  labDirty = true;
   const width = canvas.clientWidth;
   const narrow = width < 640;
   const W = narrow ? 640 : 1200,
@@ -326,6 +345,12 @@ let duration = 90;
 function mode(id) {
   stop();
   video.pause();
+  filmCinema?.pause();
+  liveCinema = false;
+  $("#cinema-stage").hidden = true;
+  $("#cinema-controls").hidden = true;
+  $("#return-video").hidden = true;
+  video.hidden = false;
   document.querySelectorAll("[data-mode]").forEach((b) => {
     b.classList.toggle("active", b.dataset.mode === id);
     b.setAttribute("aria-pressed", String(b.dataset.mode === id));
@@ -334,24 +359,47 @@ function mode(id) {
   $("#film").hidden = id === "explore";
   if (id === "explore") {
     draw();
+    if (labView === "3d" && lab3d) startLabLoop();
     return;
   }
+  cancelAnimationFrame(labFrame);
   duration = Number(id);
-  video.src = `../../media/sine-zero-lab/sine-equation-${duration}s.mp4`;
-  video.poster = `../../media/sine-zero-lab/poster-${duration}s.jpg`;
+  video.src = `../../media/sine-zero-lab/sine-equation-${duration}s.mp4?v=zero-cinema-v2`;
+  $("#film").classList.toggle("film-portrait", duration === 30);
+  video.poster = `../../media/sine-zero-lab/poster-${duration}s.jpg?v=zero-cinema-v2`;
   $("#download-film").href = video.src;
   $("#film-heading").textContent =
     duration === 90
       ? "90秒で、考え方から理解する。"
       : "30秒で、解き方を思い出す。";
   $("#chapters").replaceChildren();
-  chapters.forEach((ch) => {
+  [
+    { at: 0, title: "高さをtに置く" },
+    { at: 12, title: "因数分解" },
+    { at: 25, title: "高さ0の2点" },
+    { at: 43, title: "高さ−1/2の2点" },
+    { at: 70, title: "4つの解と範囲" },
+  ].forEach((ch) => {
     const b = document.createElement("button");
-    const t = (ch.at * duration) / 90;
+    const t = rawTime(ch.at, duration);
     b.textContent = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")} ${ch.title}`;
     b.onclick = () => {
-      video.currentTime = t;
-      video.play().catch(() => {});
+      if (liveCinema) {
+        filmCinema.pause();
+        filmCinema.render(t);
+        updateCinemaClock(t);
+      } else {
+        video.play().catch(() => {});
+        if (video.readyState >= 1) video.currentTime = t;
+        else
+          video.addEventListener(
+            "loadedmetadata",
+            () => {
+              video.currentTime = t;
+            },
+            { once: true },
+          );
+      }
     };
     $("#chapters").appendChild(b);
   });
@@ -392,7 +440,12 @@ $("#teacher").onclick = () => {
   $("#teacher-notes").hidden = !$("#teacher-notes").hidden;
 };
 $("#reset").onclick = () => {
-  mode("explore");
+  stop();
+  chooseView("2d");
+  labClock = 0;
+  labLastHit = -99;
+  labWasMatch = false;
+  if (lab3d) lab3d.lastView = "";
   target = 0;
   hintIndex = 0;
   trail = [];
@@ -405,10 +458,189 @@ $("#reset").onclick = () => {
     .querySelectorAll("[data-target]")
     .forEach((b) => b.classList.toggle("active", b.dataset.target === "0"));
   move(0.8);
+  mode("90");
   scrollTo({ top: 0, behavior: reduced() ? "instant" : "smooth" });
 };
 new ResizeObserver(() => {
   if (!$("#explore").hidden) draw();
 }).observe(canvas.parentElement);
 move(0.8);
-mode("explore");
+mode("90");
+
+function updateCinemaClock(t) {
+  $("#cinema-seek").max = duration;
+  $("#cinema-seek").value = t;
+  const stamp = (t) =>
+    `${Math.floor(t / 60)
+      .toString()
+      .padStart(2, "0")}:${Math.floor(t % 60)
+      .toString()
+      .padStart(2, "0")}`;
+  $("#cinema-clock").textContent = `${stamp(t)} / ${stamp(duration)}`;
+}
+async function activateCinema({ exporting = false, start = 0 } = {}) {
+  stop();
+  video.pause();
+  video.hidden = true;
+  liveCinema = true;
+  $("#cinema-stage").hidden = false;
+  $("#return-video").hidden = false;
+  $("#cinema-controls").hidden = false;
+  try {
+    const { Cinema } = await import("./cinema.js");
+    if (!filmCinema)
+      filmCinema = await Cinema.create($("#cinema-stage"), {
+        duration,
+        exporting,
+      });
+    else filmCinema.setEdition(duration);
+    filmCinema.world.resize();
+    filmCinema.render(start);
+    updateCinemaClock(start);
+    $("#cinema-feedback").textContent =
+      "3Dライブ再生中（無音）。停止・シークでき、音楽付きはMP4で再生できます。";
+    return filmCinema;
+  } catch (error) {
+    $("#cinema-feedback").textContent =
+      "この端末では3Dを開始できません。MP4で同じ映画を再生できます。";
+    video.hidden = false;
+    $("#cinema-stage").hidden = true;
+    liveCinema = false;
+    if (exporting) throw error;
+  }
+}
+$("#live-cinema").onclick = async () => {
+  $("#live-cinema").disabled = true;
+  try {
+    const film = await activateCinema();
+    film?.play(updateCinemaClock);
+  } finally {
+    $("#live-cinema").disabled = false;
+  }
+};
+$("#return-video").onclick = () => mode(String(duration));
+$("#cinema-play").onclick = () => {
+  if (filmCinema) {
+    if (filmCinema.time >= duration) filmCinema.time = 0;
+    filmCinema.play(updateCinemaClock);
+  }
+};
+$("#cinema-pause").onclick = () => filmCinema?.pause();
+$("#cinema-restart").onclick = () => {
+  if (filmCinema) {
+    filmCinema.time = 0;
+    filmCinema.render(0);
+    filmCinema.play(updateCinemaClock);
+  }
+};
+$("#cinema-seek").oninput = (e) => {
+  filmCinema?.pause();
+  filmCinema?.render(+e.target.value);
+  updateCinemaClock(+e.target.value);
+};
+async function chooseView(view) {
+  labView = view;
+  $("#lab-2d").setAttribute("aria-pressed", String(view === "2d"));
+  $("#lab-3d").setAttribute("aria-pressed", String(view === "3d"));
+  $(".canvas-wrap").hidden = view === "3d";
+  $("#lab-3d-wrap").hidden = view !== "3d";
+  cancelAnimationFrame(labFrame);
+  if (view === "2d") {
+    draw();
+    $("#lab-view-help").textContent = "円の高さと波を同時に見る";
+    return;
+  }
+  try {
+    if (!lab3d) {
+      const { World } = await import("./cinema-world.js");
+      lab3d = new World($("#lab-3d-world"));
+      lab3d.controls.addEventListener("change", () => (labDirty = true));
+      roots.forEach((a, i) => {
+        const label = document.createElement("span");
+        label.dataset.root = i;
+        katex.render(rootTex[i], label, { throwOnError: true });
+        $("#lab-3d-labels").append(label);
+      });
+    }
+    lab3d.resize();
+    labDirty = true;
+    startLabLoop();
+    $("#lab-view-help").textContent =
+      "ドラッグ／指で回転、ホイール／ピンチで拡大";
+  } catch (error) {
+    $("#lab-view-help").textContent =
+      "3Dを開始できません。2Dで探究を続けられます。";
+    labView = "2d";
+    $("#lab-3d-wrap").hidden = true;
+    $(".canvas-wrap").hidden = false;
+    $("#lab-2d").setAttribute("aria-pressed", "true");
+    $("#lab-3d").setAttribute("aria-pressed", "false");
+  }
+}
+function startLabLoop() {
+  if (!lab3d) return;
+  cancelAnimationFrame(labFrame);
+  labLast = performance.now();
+  let lastRender = -99;
+  const tick = (now) => {
+    if (labView !== "3d" || $("#explore").hidden) return;
+    const dt = Math.min((now - labLast) / 1000, 0.1);
+    labLast = now;
+    if (!reduced()) labClock += dt;
+    if (now - lastRender > 33 && (labDirty || playing || !reduced())) {
+      const match = Math.abs(Math.sin(theta) - target) < 1e-8;
+      if (match && !labWasMatch) labLastHit = labClock;
+      labWasMatch = match;
+      const s = {
+        ...filmState(52),
+        theta: (theta * 180) / Math.PI,
+        point: point(theta),
+        k: target,
+        hits: cinemaIntersections(target),
+        color: target === 0 ? "gold" : "purple",
+        energy: match ? 1.2 : 0.35,
+      };
+      lab3d.controls.enableDamping = !reduced();
+      lab3d.update(s, labClock, {
+        lab: true,
+        view: "3d",
+        reveal: $("#show-answers").checked ? 3 : 0,
+        hitTime: labLastHit,
+        reduced: reduced(),
+      });
+      $("#lab-3d-labels").hidden = !$("#show-answers").checked;
+      $("#lab-3d-labels")
+        .querySelectorAll("span")
+        .forEach((el, i) => {
+          const p = point(roots[i]),
+            projected = lab3d.project(p.x, p.y);
+          el.style.left = `${Math.max(4, Math.min(lab3d.width - el.offsetWidth - 4, projected.x + (p.x > 0 ? 14 : -el.offsetWidth - 14)))}px`;
+          el.style.top = `${Math.max(4, Math.min(lab3d.height - 30, projected.y + 14))}px`;
+        });
+      window.__lab3d = {
+        theta,
+        sin: Math.sin(theta),
+        target,
+        world: lab3d.snapshot(),
+      };
+      labDirty = false;
+      lastRender = now;
+    }
+    labFrame = requestAnimationFrame(tick);
+  };
+  labFrame = requestAnimationFrame(tick);
+}
+$("#lab-2d").onclick = () => chooseView("2d");
+$("#lab-3d").onclick = () => chooseView("3d");
+const renderParams = new URLSearchParams(location.search);
+if (renderParams.has("export")) {
+  duration = renderParams.get("duration") === "30" ? 30 : 90;
+  mode(String(duration));
+  document.body.classList.add("cinema-export");
+  await document.fonts.ready;
+  const film = await activateCinema({ exporting: true, start: 0 });
+  video.removeAttribute("src");
+  video.load();
+  window.seekFilm = (t) => film.render(t);
+  window.filmReady = true;
+}

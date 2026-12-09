@@ -8,12 +8,13 @@
   ],
   "baseMain": "b5e7b5bad8fc795c425c663df0e165d6fa4ebc24",
   "mathTests": {
-    "passed": 8,
-    "failed": 0
+    "passed": 16,
+    "failed": 0,
+    "timelineFramesChecked": 2880
   },
   "sourceBuild": {
     "result": "PASS",
-    "modules": 3506,
+    "modules": 3510,
     "publicDir": false,
     "note": "全エントリをビルド。既存の大容量動画の重複コピーは作業ディスク制約のため除外。通常ビルドは既存publicコピー中の容量不足で完了できなかった。ソースエラーではない。"
   },
@@ -47,62 +48,109 @@
     "pdfPages": 2,
     "limitation": "Linux Chromiumによる画面とタッチ環境の模擬。Windows/iPhone/iPad実機およびSafari未検証。"
   },
-  "videoDecode": "最終MP4の全フレームをFFmpegでデコードしエラーなし",
+  "videoDecode": "最終MP4の全フレームをFFmpegでデコードしエラーなし。公開の場面一覧も実MP4から抽出。",
   "films": [
     {
       "file": "public/media/sine-zero-lab/sine-equation-90s.mp4",
-      "sha256": "c375f4333c7a21b78dfd7cdd301295716a00d0731e0b1858d59c3ed6fc128fd0",
+      "sha256": "448cd46688cfe03058ed72dce65bf1fda56691cce74e4b816201dae00bfc302e",
       "probe": {
         "programs": [],
         "stream_groups": [],
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1280,
-            "height": 720,
-            "r_frame_rate": "30/1",
-            "nb_frames": "2700"
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "24/1",
+            "nb_frames": "2160",
+            "side_data_list": [
+              {}
+            ]
           },
           {
             "codec_name": "aac",
+            "channels": 2,
             "r_frame_rate": "0/0",
             "nb_frames": "4220"
           }
         ],
         "format": {
           "duration": "90.000000",
-          "size": "4022209"
+          "size": "83233422"
         }
-      }
+      },
+      "actual3DRenderSamples": 18,
+      "renderErrors": []
     },
     {
       "file": "public/media/sine-zero-lab/sine-equation-30s.mp4",
-      "sha256": "d5e4f35e5fce646ca3d01d6bbb2c8624368c09362e4dab641a773f6b8d01c4bb",
+      "sha256": "92730998a0f082c5b946679211734312bd78a6eafc841ed1eb61518825b5a8f7",
       "probe": {
         "programs": [],
         "stream_groups": [],
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1280,
-            "height": 720,
-            "r_frame_rate": "30/1",
-            "nb_frames": "900"
+            "width": 1080,
+            "height": 1920,
+            "r_frame_rate": "24/1",
+            "nb_frames": "720",
+            "side_data_list": [
+              {}
+            ]
           },
           {
             "codec_name": "aac",
+            "channels": 2,
             "r_frame_rate": "0/0",
             "nb_frames": "1408"
           }
         ],
         "format": {
           "duration": "30.000000",
-          "size": "1605788"
+          "size": "28207352"
         }
-      }
+      },
+      "actual3DRenderSamples": 6,
+      "renderErrors": []
     }
   ],
-  "audio": "オリジナル合成BGM、字幕焼き込み、ナレーションなし",
+  "audio": "オリジナル合成ステレオBGM、字幕焼き込み、ナレーションなし",
   "pdf": "worksheet.pdf: A4・2ページ。学生用ワークシートと教師用解答。",
-  "deployment": "main未マージ、本番Pages未検証"
+  "deployment": "main未マージ、本番Pages未検証",
+  "revision": "zero-cinema-v2",
+  "reference": "https://hakunou22hr.github.io/-/materials/trig-equation-unit-circle/?v=unit-circle-cinema-v4",
+  "referenceReview": "同じリポジトリの参考教材を実際に描画し、主要5場面を比較。参考教材そのものは変更しない。",
+  "cinemaBrowser": {
+    "sampleCount": 20,
+    "geometry": "描画された点の座標と独立計算したcos・sinを照合。三角形の表示、数式の画面内配置を確認。",
+    "result": "PASS",
+    "errors": []
+  },
+  "labGestures": {
+    "devices": [
+      "desktop",
+      "iPhone",
+      "iPad"
+    ],
+    "checks": [
+      "マウス回転",
+      "ホイール拡大",
+      "指1本の回転",
+      "指2本のピンチ拡大"
+    ],
+    "result": "PASS",
+    "errors": []
+  },
+  "rendering": {
+    "kind": "actual Three.js WebGL + HTML/KaTeX",
+    "background": "実際の3Dの床・光・軌道・粒子・雷。背景写真を移動する方式ではない。",
+    "internal3DPixelRatioForOfflineExport": 0.62,
+    "mathLayer": "full HD HTML/KaTeX",
+    "liveAudio": "3Dライブは無音。MP4にステレオBGMを収録。"
+  },
+  "previews": [
+    "public/media/sine-zero-lab/cinema-v2-scenes.jpg",
+    "public/media/sine-zero-lab/cinema-v2-vertical-scenes.jpg"
+  ]
 }

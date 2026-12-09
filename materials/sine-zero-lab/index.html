@@ -15,9 +15,9 @@
       <section class="hero">
         <div>
           <p class="eyebrow">SINE / ZERO LAB</p>
-          <h1>同じ高さに、<br /><em>答えがある。</em></h1>
+          <h1>4つの解が、<br /><em>光になる。</em></h1>
           <p class="lead">
-            円の回転が、波になる。<br />4つの解が見つかる瞬間を、動かして確かめよう。
+            光の3D空間で、式が高さに変わる。<br />単位円の交点から、4つの角を見つけよう。
           </p>
         </div>
         <div class="problem">
@@ -47,8 +47,30 @@
           preload="metadata"
           aria-label="三角方程式の解説動画"
         ></video>
+        <div id="cinema-stage" hidden></div>
+        <div id="cinema-controls" class="cinema-controls" hidden>
+          <button id="cinema-play">▶ 3D再生</button
+          ><button id="cinema-pause">Ⅱ 停止</button
+          ><button id="cinema-restart">最初から</button
+          ><input
+            id="cinema-seek"
+            aria-label="3D映画の再生位置"
+            type="range"
+            min="0"
+            max="90"
+            step=".01"
+            value="0"
+          /><output id="cinema-clock">00:00 / 01:30</output>
+        </div>
+        <div class="cinema-actions">
+          <button id="live-cinema">3D空間で再生する</button
+          ><button id="return-video" hidden>MP4の再生へ戻る</button
+          ><span id="cinema-feedback"
+            >カメラ・光・粒子が数学と連動する3D映画</span
+          >
+        </div>
         <p class="film-note">
-          1280×720 / 30fps /
+          90秒：横型1920×1080 ／ 30秒：縦型1080×1920 ／ 24fps /
           字幕・オリジナルBGM付き（読み上げなし）。音量はプレーヤーで調整できます。
         </p>
         <div id="chapters" class="chapter-list"></div>
@@ -62,6 +84,15 @@
           <label
             ><input id="show-answers" type="checkbox" />解の位置を表示</label
           >
+        </div>
+        <div class="lab-view-tools">
+          <button id="lab-2d" aria-pressed="true">2D 正面と波</button
+          ><button id="lab-3d" aria-pressed="false">3D 回転して探究</button
+          ><span id="lab-view-help">円の高さと波を同時に見る</span>
+        </div>
+        <div id="lab-3d-wrap" class="lab-3d-wrap" hidden>
+          <div id="lab-3d-world" class="cinema-world"></div>
+          <div id="lab-3d-labels" class="lab-3d-labels"></div>
         </div>
         <div class="canvas-wrap">
           <canvas id="scene" aria-label="連動する単位円と正弦のグラフ"></canvas>
