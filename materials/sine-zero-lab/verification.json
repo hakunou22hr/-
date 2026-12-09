@@ -1,0 +1,640 @@
+{
+  "problem": "2 sin²θ + sinθ = 0, 0 ≦ θ < 2π",
+  "solutions": [
+    "0",
+    "π",
+    "7π/6",
+    "11π/6"
+  ],
+  "baseMain": "b5e7b5bad8fc795c425c663df0e165d6fa4ebc24",
+  "mathTests": {
+    "passed": 17,
+    "failed": 0,
+    "timelineFramesChecked": 2880
+  },
+  "sourceBuild": {
+    "result": "PASS",
+    "modules": 3510,
+    "publicDir": false,
+    "note": "全エントリをビルド。既存の大容量動画の重複コピーは作業ディスク制約のため除外。通常ビルドは既存publicコピー中の容量不足で完了できなかった。ソースエラーではない。"
+  },
+  "typecheck": "npm run lint PASS",
+  "catalogSuite": {
+    "passed": 9,
+    "failed": 1,
+    "existingFailure": "atem-operation-trainingにサムネイル未登録。新規教材を含めないmainファイルの独立検証でも同じ1件の失敗を再現。"
+  },
+  "browser": {
+    "browser": "151.0.7922.173",
+    "devices": [
+      {
+        "device": "desktop",
+        "result": "PASS",
+        "checks": "一覧・数式・4解・端点・因数・スライダー・再生停止・コマ送り・解説・正誤判定・リセット・横溢れ・90秒/30秒のメディア再生とシーク"
+      },
+      {
+        "device": "iPhone",
+        "result": "PASS",
+        "checks": "一覧・数式・4解・端点・因数・スライダー・再生停止・コマ送り・解説・正誤判定・リセット・横溢れ・90秒/30秒のメディア再生とシーク"
+      },
+      {
+        "device": "iPad",
+        "result": "PASS",
+        "checks": "一覧・数式・4解・端点・因数・スライダー・再生停止・コマ送り・解説・正誤判定・リセット・横溢れ・90秒/30秒のメディア再生とシーク"
+      }
+    ],
+    "javascriptErrors": [],
+    "httpErrors": [],
+    "pdfPages": 2,
+    "limitation": "Linux Chromiumによる画面とタッチ環境の模擬。Windows/iPhone/iPad実機およびSafari未検証。"
+  },
+  "videoDecode": "最終MP4の全フレームをFFmpegでデコードしエラーなし。公開の場面一覧も実MP4から抽出。",
+  "films": [
+    {
+      "file": "public/media/sine-zero-lab/sine-equation-90s.mp4",
+      "sha256": "028adb5071580daf0719399ebf4b04af455b7b65210f3f337e61cd5bdf85e724",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "r_frame_rate": "24/1",
+            "nb_frames": "2160",
+            "side_data_list": [
+              {}
+            ]
+          },
+          {
+            "codec_name": "aac",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "4220"
+          }
+        ],
+        "format": {
+          "duration": "90.000000",
+          "size": "78374300"
+        }
+      },
+      "actual3DRenderSamples": 18,
+      "renderErrors": [],
+      "revisionExport": {
+        "duration": 90,
+        "fps": 24,
+        "frames": 2160,
+        "width": 1920,
+        "height": 1080,
+        "redrawnFrames": 432,
+        "errors": [],
+        "audio": "copied from verified earlier film, no timing change",
+        "elapsedSeconds": 502
+      }
+    },
+    {
+      "file": "public/media/sine-zero-lab/sine-equation-30s.mp4",
+      "sha256": "0d339467c4ad16604f54bef3fb39452d37f4736102166fae11cc1061e2d94366",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1080,
+            "height": 1920,
+            "r_frame_rate": "24/1",
+            "nb_frames": "720",
+            "side_data_list": [
+              {}
+            ]
+          },
+          {
+            "codec_name": "aac",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "1408"
+          }
+        ],
+        "format": {
+          "duration": "30.000000",
+          "size": "28210140"
+        }
+      },
+      "actual3DRenderSamples": 6,
+      "renderErrors": [],
+      "revisionExport": {
+        "duration": 30,
+        "fps": 24,
+        "frames": 720,
+        "width": 1080,
+        "height": 1920,
+        "redrawnFrames": 216,
+        "errors": [],
+        "audio": "copied from verified earlier film, no timing change",
+        "elapsedSeconds": 278
+      }
+    }
+  ],
+  "audio": "オリジナル合成ステレオBGM、字幕焼き込み、ナレーションなし",
+  "pdf": "worksheet.pdf: A4・2ページ。学生用ワークシートと教師用解答。",
+  "deployment": "main未マージ、本番Pages未検証",
+  "revision": "zero-cinema-v5",
+  "reference": "https://hakunou22hr.github.io/-/materials/trig-equation-unit-circle/?v=unit-circle-cinema-v4",
+  "referenceReview": "同じリポジトリの参考教材を実際に描画し、主要5場面を比較。参考教材そのものは変更しない。",
+  "cinemaBrowser": {
+    "sampleCount": 20,
+    "geometry": "描画された点の座標と独立計算したcos・sinを照合。三角形の表示、数式の画面内配置を確認。",
+    "result": "PASS",
+    "errors": []
+  },
+  "labGestures": {
+    "devices": [
+      "desktop",
+      "iPhone",
+      "iPad"
+    ],
+    "checks": [
+      "マウス回転",
+      "ホイール拡大",
+      "指1本の回転",
+      "指2本のピンチ拡大"
+    ],
+    "result": "PASS",
+    "errors": []
+  },
+  "rendering": {
+    "kind": "actual Three.js WebGL + HTML/KaTeX",
+    "background": "実際の3Dの床・光・軌道・粒子・雷。背景写真を移動する方式ではない。",
+    "internal3DPixelRatioForOfflineExport": 0.62,
+    "mathLayer": "full HD HTML/KaTeX",
+    "liveAudio": "3Dライブは無音。MP4にステレオBGMを収録。"
+  },
+  "previews": [
+    "public/media/sine-zero-lab/cinema-v2-scenes.jpg",
+    "public/media/sine-zero-lab/cinema-v2-vertical-scenes.jpg",
+    "public/media/sine-zero-lab/conversion-v3-90s.jpg",
+    "public/media/sine-zero-lab/conversion-v3-30s.jpg",
+    "public/media/sine-zero-lab/labels-v4-90s.jpg",
+    "public/media/sine-zero-lab/labels-v4-30s.jpg",
+    "public/media/sine-zero-lab/opening-v5-90s.jpg",
+    "public/media/sine-zero-lab/opening-v5-30s.jpg",
+    "public/media/sine-zero-lab/captions-v5-90s.jpg"
+  ],
+  "revisionChecks": {
+    "result": "PASS",
+    "opening": "カメラは水平・一定速度で前進。背景の往復・回転を停止。両尺で7時点ずつ検査。",
+    "conversionFontScale": 2,
+    "layout": "横型4列・縦型2列。解答枠との重複なし。",
+    "measurements": [
+      {
+        "font": 59.52,
+        "rows": [
+          {
+            "left": 134.390625,
+            "right": 538.1875,
+            "top": 205.1875,
+            "bottom": 295.59375
+          },
+          {
+            "left": 550.1875,
+            "right": 953.984375,
+            "top": 205.1875,
+            "bottom": 295.59375
+          },
+          {
+            "left": 965.984375,
+            "right": 1369.78125,
+            "top": 205.1875,
+            "bottom": 295.59375
+          },
+          {
+            "left": 1381.78125,
+            "right": 1785.578125,
+            "top": 205.1875,
+            "bottom": 295.59375
+          }
+        ],
+        "duration": 90,
+        "introSamples": [
+          {
+            "camera": [
+              0,
+              0.6,
+              18
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.84
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.68
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.52
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.36
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.2
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.08
+            ],
+            "clock": 0
+          }
+        ]
+      },
+      {
+        "font": 69.12,
+        "rows": [
+          {
+            "left": 75.59375,
+            "right": 533.984375,
+            "top": 355.1875,
+            "bottom": 460.546875
+          },
+          {
+            "left": 545.984375,
+            "right": 1004.390625,
+            "top": 355.1875,
+            "bottom": 460.546875
+          },
+          {
+            "left": 75.59375,
+            "right": 533.984375,
+            "top": 471.34375,
+            "bottom": 576.1875
+          },
+          {
+            "left": 545.984375,
+            "right": 1004.390625,
+            "top": 471.34375,
+            "bottom": 576.1875
+          }
+        ],
+        "duration": 30,
+        "introSamples": [
+          {
+            "camera": [
+              0,
+              0.6,
+              26.46
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              26.2248
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.9896
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.7544
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.519199999999998
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.284
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.107599999999998
+            ],
+            "clock": 0
+          }
+        ]
+      }
+    ]
+  },
+  "labelRevisionChecks": {
+    "result": "PASS",
+    "samples": [
+      {
+        "duration": 90,
+        "normalizedTime": 21,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.6px",
+        "factorA": "57.6px",
+        "rootB": "57.6px",
+        "factorB": "57.6px",
+        "caption": "積が0なら、どちらかの因数が0。",
+        "captionFraction": false,
+        "triangle": null
+      },
+      {
+        "duration": 90,
+        "normalizedTime": 23.5,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.6px",
+        "factorA": "57.6px",
+        "rootB": "57.6px",
+        "factorB": "57.6px",
+        "caption": "sin θ＝0 の場合も含め、因数ごとに解く。",
+        "captionFraction": false,
+        "triangle": null
+      },
+      {
+        "duration": 90,
+        "normalizedTime": 45,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.6px",
+        "factorA": "57.6px",
+        "rootB": "57.6px",
+        "factorB": "57.6px",
+        "caption": "水平線を下げて、y＝−12-\\frac{1}{2}−21​ の交点へ。",
+        "captionFraction": true,
+        "triangle": null
+      },
+      {
+        "duration": 90,
+        "normalizedTime": 60,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.6px",
+        "factorA": "57.6px",
+        "rootB": "57.6px",
+        "factorB": "57.6px",
+        "caption": "反時計回りに回し、第4象限の交点へ。",
+        "captionFraction": false,
+        "triangle": "\\sin\\theta\\approx -0.952"
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 21,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.24px",
+        "factorA": "57.24px",
+        "rootB": "57.24px",
+        "factorB": "57.24px",
+        "caption": "積が0なら、少なくとも一方の因数が0。",
+        "captionFraction": false,
+        "triangle": null
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 23.5,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.24px",
+        "factorA": "57.24px",
+        "rootB": "57.24px",
+        "factorB": "57.24px",
+        "caption": "積が0なら、少なくとも一方の因数が0。",
+        "captionFraction": false,
+        "triangle": null
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 45,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.24px",
+        "factorA": "57.24px",
+        "rootB": "57.24px",
+        "factorB": "57.24px",
+        "caption": "高さ−12-\\frac{1}{2}−21​。基準角30°から210°。",
+        "captionFraction": true,
+        "triangle": null
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 60,
+        "factor": "t(2t+1)=0",
+        "rootA": "57.24px",
+        "factorA": "57.24px",
+        "rootB": "57.24px",
+        "factorB": "57.24px",
+        "caption": "もう一方は330°。高さは同じ−12-\\frac{1}{2}−21​。",
+        "captionFraction": true,
+        "triangle": "\\sin\\theta\\approx -0.952"
+      }
+    ],
+    "changes": [
+      "説明をsin θ＝0の場合も含め因数ごとに解くに変更",
+      "A・Bと下括弧削除",
+      "下段と直上の式のフォントサイズ一致",
+      "字幕の−1/2をKaTeX縦組み分数で表示",
+      "底辺の長さの表示削除"
+    ]
+  },
+  "openingCaptionRevisionChecks": {
+    "result": "PASS",
+    "previousOpeningMathScale": 0.5,
+    "currentOpeningMathScale": 1,
+    "diameterRatio": 2,
+    "mathRadius": 1,
+    "samples": [
+      {
+        "duration": 90,
+        "normalizedTime": 9,
+        "mathScale": 1,
+        "fractionCount": 0,
+        "formulas": [],
+        "captionBounds": {
+          "x": 96,
+          "y": 956.71875,
+          "width": 1728,
+          "height": 47.6875,
+          "top": 956.71875,
+          "right": 1824,
+          "bottom": 1004.40625,
+          "left": 96
+        }
+      },
+      {
+        "duration": 90,
+        "normalizedTime": 10.5,
+        "mathScale": 1,
+        "fractionCount": 0,
+        "formulas": [],
+        "captionBounds": {
+          "x": 96,
+          "y": 956.71875,
+          "width": 1728,
+          "height": 47.6875,
+          "top": 956.71875,
+          "right": 1824,
+          "bottom": 1004.40625,
+          "left": 96
+        }
+      },
+      {
+        "duration": 90,
+        "normalizedTime": 80,
+        "mathScale": 1,
+        "fractionCount": 2,
+        "formulas": [
+          "\\frac{7\\pi}{6}",
+          "\\frac{11\\pi}{6}"
+        ],
+        "captionBounds": {
+          "x": 96,
+          "y": 956.71875,
+          "width": 1728,
+          "height": 47.6875,
+          "top": 956.71875,
+          "right": 1824,
+          "bottom": 1004.40625,
+          "left": 96
+        }
+      },
+      {
+        "duration": 90,
+        "normalizedTime": 84,
+        "mathScale": 1,
+        "fractionCount": 2,
+        "formulas": [
+          "\\frac{7\\pi}{6}",
+          "\\frac{11\\pi}{6}"
+        ],
+        "captionBounds": {
+          "x": 96,
+          "y": 956.71875,
+          "width": 1728,
+          "height": 47.6875,
+          "top": 956.71875,
+          "right": 1824,
+          "bottom": 1004.40625,
+          "left": 96
+        }
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 9,
+        "mathScale": 1,
+        "fractionCount": 0,
+        "formulas": [],
+        "captionBounds": {
+          "x": 75.59375,
+          "y": 1620.859375,
+          "width": 928.796875,
+          "height": 68.75,
+          "top": 1620.859375,
+          "right": 1004.390625,
+          "bottom": 1689.609375,
+          "left": 75.59375
+        }
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 10.5,
+        "mathScale": 1,
+        "fractionCount": 0,
+        "formulas": [],
+        "captionBounds": {
+          "x": 75.59375,
+          "y": 1620.859375,
+          "width": 928.796875,
+          "height": 68.75,
+          "top": 1620.859375,
+          "right": 1004.390625,
+          "bottom": 1689.609375,
+          "left": 75.59375
+        }
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 80,
+        "mathScale": 1,
+        "fractionCount": 2,
+        "formulas": [
+          "\\frac{7\\pi}{6}",
+          "\\frac{11\\pi}{6}"
+        ],
+        "captionBounds": {
+          "x": 75.59375,
+          "y": 1620.859375,
+          "width": 928.796875,
+          "height": 68.75,
+          "top": 1620.859375,
+          "right": 1004.390625,
+          "bottom": 1689.609375,
+          "left": 75.59375
+        }
+      },
+      {
+        "duration": 30,
+        "normalizedTime": 84,
+        "mathScale": 1,
+        "fractionCount": 2,
+        "formulas": [
+          "\\frac{7\\pi}{6}",
+          "\\frac{11\\pi}{6}"
+        ],
+        "captionBounds": {
+          "x": 75.59375,
+          "y": 1620.859375,
+          "width": 928.796875,
+          "height": 68.75,
+          "top": 1620.859375,
+          "right": 1004.390625,
+          "bottom": 1689.609375,
+          "left": 75.59375
+        }
+      }
+    ],
+    "changes": [
+      "冒頭の単位円図を2倍に拡大",
+      "円が床に隠れない位置へ調整",
+      "縦型の高さ目盛りを円の外側へ移動",
+      "解答字幕の7π/6と11π/6をKaTeX縦組み分数で表示"
+    ]
+  }
+}
