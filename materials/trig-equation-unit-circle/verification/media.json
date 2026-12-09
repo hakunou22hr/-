@@ -8,8 +8,8 @@
       "frames": 720,
       "fps": "24/1",
       "codec": "h264",
-      "bytes": 39994288,
-      "sha256": "31f0b353dc54de99efc1ca0493e9fb2fcdbcc2ce587b412f935e00e0ca943161",
+      "bytes": 40943772,
+      "sha256": "a72260ddd105f744e018b2884596026937e695fcf7920fe78ae3cec0c9e366f6",
       "fullDecode": "PASS"
     },
     {
@@ -19,8 +19,8 @@
       "frames": 2160,
       "fps": "24/1",
       "codec": "h264",
-      "bytes": 81696045,
-      "sha256": "7dc11a71ce7a4e71febd1f104f9f55fb00584280c3ecffebb6bfc4c42a75dca5",
+      "bytes": 89848501,
+      "sha256": "6ac6bca695657f10e242152e0d5be9b3a5604b3ed973d53b7768dbd0891c7d80",
       "fullDecode": "PASS"
     }
   ]
