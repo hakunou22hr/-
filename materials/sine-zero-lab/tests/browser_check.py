@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  pdf=fitz.open(MEDIA/'worksheet.pdf');print('PDF pages:',len(pdf));pdf[0].get_pixmap(matrix=fitz.Matrix(1.1,1.1)).save(str(TMP/'worksheet-preview.png'));assert len(pdf)==2;assert 'sin' in ''.join(p.get_text() for p in pdf);pdf.close()
  for name,device in [('desktop',dict(viewport={'width':1440,'height':1000})),('iPhone',pw.devices['iPhone 13']),('iPad',pw.devices['iPad (gen 7)'])]:
   opts={k:v for k,v in device.items() if k!='default_browser_type'};context=b.new_context(**opts);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:network.append({'url':r.url,'status':r.status}) if r.status>=400 and ('sine-zero' in r.url or '/assets/' in r.url) else None)
-  page.goto('http://127.0.0.1:4179/-/');page.get_by_role('searchbox',name='教材を検索').fill('三角方程式：単位円で見つける4つの解');page.get_by_role('link',name='三角方程式：単位円で見つける4つの解を開く',exact=True).click();page.get_by_role('button',name='動かして探究',exact=True).click();page.wait_for_selector('#scene');assert page.locator('.katex-error').count()==0;assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  page.goto('http://127.0.0.1:4179/-/');page.get_by_role('searchbox',name='教材を検索').fill('２sin∧２θ＋sinθ＝０');page.locator('a[href*="materials/sine-zero-lab/"]').click();page.get_by_role('button',name='動かして探究',exact=True).click();page.wait_for_selector('#scene');assert page.locator('.katex-error').count()==0;assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   def slide(t):page.get_by_label('角度θ',exact=True).evaluate('(el,v)=>{el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}))}',t)
 
   if opts.get('has_touch'):
