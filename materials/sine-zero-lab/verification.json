@@ -8,7 +8,7 @@
   ],
   "baseMain": "b5e7b5bad8fc795c425c663df0e165d6fa4ebc24",
   "mathTests": {
-    "passed": 16,
+    "passed": 17,
     "failed": 0,
     "timelineFramesChecked": 2880
   },
@@ -52,7 +52,7 @@
   "films": [
     {
       "file": "public/media/sine-zero-lab/sine-equation-90s.mp4",
-      "sha256": "448cd46688cfe03058ed72dce65bf1fda56691cce74e4b816201dae00bfc302e",
+      "sha256": "3afabafbf533e0fb1df6c4da1ea369f33207fb2536fe86ed0189060c54dc28b6",
       "probe": {
         "programs": [],
         "stream_groups": [],
@@ -76,15 +76,26 @@
         ],
         "format": {
           "duration": "90.000000",
-          "size": "83233422"
+          "size": "77982307"
         }
       },
       "actual3DRenderSamples": 18,
-      "renderErrors": []
+      "renderErrors": [],
+      "revisionExport": {
+        "duration": 90,
+        "fps": 24,
+        "frames": 2160,
+        "width": 1920,
+        "height": 1080,
+        "redrawnFrames": 600,
+        "errors": [],
+        "audio": "copied from verified earlier film, no timing change",
+        "elapsedSeconds": 552
+      }
     },
     {
       "file": "public/media/sine-zero-lab/sine-equation-30s.mp4",
-      "sha256": "92730998a0f082c5b946679211734312bd78a6eafc841ed1eb61518825b5a8f7",
+      "sha256": "17d10c80a31b9cba816f1049dde7069a21843f5bffaec88b5c560db0fa2885fc",
       "probe": {
         "programs": [],
         "stream_groups": [],
@@ -108,17 +119,28 @@
         ],
         "format": {
           "duration": "30.000000",
-          "size": "28207352"
+          "size": "28143575"
         }
       },
       "actual3DRenderSamples": 6,
-      "renderErrors": []
+      "renderErrors": [],
+      "revisionExport": {
+        "duration": 30,
+        "fps": 24,
+        "frames": 720,
+        "width": 1080,
+        "height": 1920,
+        "redrawnFrames": 166,
+        "errors": [],
+        "audio": "copied from verified earlier film, no timing change",
+        "elapsedSeconds": 255
+      }
     }
   ],
   "audio": "オリジナル合成ステレオBGM、字幕焼き込み、ナレーションなし",
   "pdf": "worksheet.pdf: A4・2ページ。学生用ワークシートと教師用解答。",
   "deployment": "main未マージ、本番Pages未検証",
-  "revision": "zero-cinema-v2",
+  "revision": "zero-cinema-v3",
   "reference": "https://hakunou22hr.github.io/-/materials/trig-equation-unit-circle/?v=unit-circle-cinema-v4",
   "referenceReview": "同じリポジトリの参考教材を実際に描画し、主要5場面を比較。参考教材そのものは変更しない。",
   "cinemaBrowser": {
@@ -151,6 +173,192 @@
   },
   "previews": [
     "public/media/sine-zero-lab/cinema-v2-scenes.jpg",
-    "public/media/sine-zero-lab/cinema-v2-vertical-scenes.jpg"
-  ]
+    "public/media/sine-zero-lab/cinema-v2-vertical-scenes.jpg",
+    "public/media/sine-zero-lab/conversion-v3-90s.jpg",
+    "public/media/sine-zero-lab/conversion-v3-30s.jpg"
+  ],
+  "revisionChecks": {
+    "result": "PASS",
+    "opening": "カメラは水平・一定速度で前進。背景の往復・回転を停止。両尺で7時点ずつ検査。",
+    "conversionFontScale": 2,
+    "layout": "横型4列・縦型2列。解答枠との重複なし。",
+    "measurements": [
+      {
+        "font": 59.52,
+        "rows": [
+          {
+            "left": 134.390625,
+            "right": 538.1875,
+            "top": 205.1875,
+            "bottom": 295.59375
+          },
+          {
+            "left": 550.1875,
+            "right": 953.984375,
+            "top": 205.1875,
+            "bottom": 295.59375
+          },
+          {
+            "left": 965.984375,
+            "right": 1369.78125,
+            "top": 205.1875,
+            "bottom": 295.59375
+          },
+          {
+            "left": 1381.78125,
+            "right": 1785.578125,
+            "top": 205.1875,
+            "bottom": 295.59375
+          }
+        ],
+        "duration": 90,
+        "introSamples": [
+          {
+            "camera": [
+              0,
+              0.6,
+              18
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.84
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.68
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.52
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.36
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.2
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              17.08
+            ],
+            "clock": 0
+          }
+        ]
+      },
+      {
+        "font": 69.12,
+        "rows": [
+          {
+            "left": 75.59375,
+            "right": 533.984375,
+            "top": 355.1875,
+            "bottom": 460.546875
+          },
+          {
+            "left": 545.984375,
+            "right": 1004.390625,
+            "top": 355.1875,
+            "bottom": 460.546875
+          },
+          {
+            "left": 75.59375,
+            "right": 533.984375,
+            "top": 471.34375,
+            "bottom": 576.1875
+          },
+          {
+            "left": 545.984375,
+            "right": 1004.390625,
+            "top": 471.34375,
+            "bottom": 576.1875
+          }
+        ],
+        "duration": 30,
+        "introSamples": [
+          {
+            "camera": [
+              0,
+              0.6,
+              26.46
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              26.2248
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.9896
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.7544
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.519199999999998
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.284
+            ],
+            "clock": 0
+          },
+          {
+            "camera": [
+              0,
+              0.6,
+              25.107599999999998
+            ],
+            "clock": 0
+          }
+        ]
+      }
+    ]
+  }
 }

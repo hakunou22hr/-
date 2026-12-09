@@ -13,6 +13,14 @@ import {
   piLatex,
 } from "../src/cinema-model.mjs";
 describe("3D映画の数学と時間軸", () => {
+  it("冒頭は揺れず一定速度で前進する", () => {
+    for (const t of [0, 2, 4, 6, 8, 10, 11.5]) {
+      const s = filmState(t, 90);
+      expect(s.camera).toEqual([0, 0.6, 18 - 0.08 * t]);
+      expect(s.look).toEqual([0, 0.6, 0]);
+      expect(s.energy).toBe(0.35);
+    }
+  });
   it("全フレームで点・高さ・角度・定義域が一致する", () => {
     for (const duration of [90, 30])
       for (let frame = 0; frame < duration * 24; frame++) {

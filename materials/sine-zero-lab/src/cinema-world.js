@@ -645,13 +645,17 @@ export class World {
       this.currentCamera = lab ? this.flat : this.camera;
       if (!lab) {
         this.camera.position.fromArray(s.camera);
-        if (this.portrait) this.camera.position.multiplyScalar(1.47);
+        if (this.portrait) {
+          this.camera.position.multiplyScalar(1.47);
+          if (stage === 0) this.camera.position.y = s.look[1];
+        }
         this.camera.lookAt(...s.look);
       }
     }
     this.lastView = lab ? view : "film";
     const opening = !lab && stage === 0,
-      backgroundClock = reduced ? 0 : clock;
+      backgroundClock = reduced || opening ? 0 : clock;
+    this.backgroundClock = backgroundClock;
     this.lightning.visible = opening && !reduced;
     this.lightningPower = 0;
     this.lightningColor = null;
@@ -703,13 +707,15 @@ export class World {
     this.keyLight.position
       .copy(this.currentCamera.position)
       .add(new T.Vector3(0, -2, -5));
-    this.eventLight.position.set(p.x * R, p.y * R, 2);
+    if (opening) this.eventLight.position.set(0, 0, 2);
+    else this.eventLight.position.set(p.x * R, p.y * R, 2);
     this.eventLight.color.copy(selected);
     this.eventLight.intensity = 60 + s.energy * 45;
     this.horizon.material.color.set(stage === 3 ? COLORS.purple : COLORS.cyan);
     this.horizon.material.opacity = 0.3 + s.energy * 0.05;
-    this.disk.rotation.y =
-      backgroundClock * 0.07 + ((s.theta * Math.PI) / 180) * 0.15;
+    this.disk.rotation.y = opening
+      ? 0
+      : backgroundClock * 0.07 + ((s.theta * Math.PI) / 180) * 0.15;
     this.disk.material.color.copy(selected).multiplyScalar(1.5);
     this.lanes.forEach((m, i) => {
       m.material.color.set(i % 3 === 0 ? COLORS.gold : COLORS.cyan);
@@ -718,8 +724,9 @@ export class World {
         0.18 + 0.15 * Math.sin(backgroundClock * 0.7 + i) ** 2;
     });
     this.grid.position.z = (backgroundClock * (1 + s.energy) * 1.7) % 2;
-    this.orbits.rotation.z =
-      backgroundClock * 0.07 + ((s.theta * Math.PI) / 180) * 0.2;
+    this.orbits.rotation.z = opening
+      ? 0
+      : backgroundClock * 0.07 + ((s.theta * Math.PI) / 180) * 0.2;
     this.orbits.scale.setScalar(1);
     this.starMaterial.uniforms.uTime.value = backgroundClock;
     this.starMaterial.uniforms.uEnergy.value = s.energy;
@@ -927,6 +934,10 @@ export class World {
       ringCenter: this.rings[0].group.position.toArray(),
       ringScale: this.rings[0].group.scale.x,
       backgroundTime: this.clock,
+      backgroundMotionClock: this.backgroundClock,
+      gridZ: this.grid.position.z,
+      orbitRotation: this.orbits.rotation.z,
+      diskRotation: this.disk.rotation.y,
       lightning: {
         active: this.lightning.visible,
         power: this.lightningPower,

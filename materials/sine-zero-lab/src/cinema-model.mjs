@@ -118,12 +118,10 @@ export function filmState(raw, duration = 90) {
   if (scene === 0) {
     theta = 359.8 * smooth((t - 6.4) / 5.2);
     circle = smooth((t - 6.4) / 1.6);
-    camera = [
-      mix(1.1, 0, smooth(t / 12)),
-      mix(1.2, 0.6, smooth(t / 12)),
-      mix(18, 14, smooth(t / 12)),
-    ];
-    energy = 0.35 + 0.32 * Math.sin(t * 2.5) ** 2;
+    // One slow, straight dolly. No lateral sway, zoom oscillation or acceleration.
+    camera = [0, 0.6, 18 - 0.08 * t];
+    look = [0, 0.6, 0];
+    energy = 0.35;
   }
   if (scene === 1) {
     const p = smooth((t - 12) / 13);

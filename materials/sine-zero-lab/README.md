@@ -67,7 +67,7 @@ mainへのマージとPagesワークフロー成功後の公開予定URL：
 npx vitest run materials/sine-zero-lab/tests/math.test.js materials/sine-zero-lab/tests/cinema.test.js
 ```
 
-数学テスト計16件で4解、全区間の因数分解、円・波の高さ、交点、端点、基準角、LaTeX、90秒/30秒の全2880フレームの数学状態、三角形の退化、線と円の接触時刻、短縮版の時間対応を確認する。ブラウザー検証はPython Playwright、Chromium、PyMuPDFを使用：
+数学テスト計17件で4解、全区間の因数分解、円・波の高さ、交点、端点、基準角、LaTeX、90秒/30秒の全2880フレームの数学状態、三角形の退化、線と円の接触時刻、短縮版の時間対応を確認する。ブラウザー検証はPython Playwright、Chromium、PyMuPDFを使用：
 
 ```sh
 python3 materials/sine-zero-lab/tests/browser_check.py
@@ -90,3 +90,12 @@ python3 materials/sine-zero-lab/render/export_cinema.py 30 4184
 3Dライブ再生は無音で、ステレオBGMはMP4に収録する。ライブのfpsは端末性能による。全MP4の尺・フレーム数、20場面の描画座標、PC/iPhone/iPad相当の回転・ズーム・ピンチ、通常画面の再生・シークを検証した。
 
 検証結果の詳細は `verification.json`。ブラウザーの端末模擬と実機検証は区別し、**Windows/iPhone/iPad実機およびSafariは未検証**。本番公開状態はマージ前のため未検証。
+
+
+## 冒頭と変換表示の調整（zero-cinema-v3）
+
+冒頭は背景の往復・回転・周期的な加減速を止め、水平を保って一定速度でゆっくり前進するカメラに変更した。90秒版・30秒版、3Dライブで共通の動きとなる。度数法から弧度法への変換文字は従来の2倍とし、解答枠と重ならない位置に配置した。横型は4列、縦型は2列で表示する。
+
+今回の動画修正は `render/update_cinema.py` で変更場面のみ実際のWebGLから再描画し、その他の場面は検証済み動画のフレームを利用して再エンコードした。音声・尺・数学の時間軸は維持する。再現には `work/cinema-v3/before-90s.mp4` と `before-30s.mp4` に修正前の動画を保存し、ビルド後に各尺を引数として実行する。元動画なしでの全生成は `export_cinema.py` を使用する。
+
+今回の調整に関する描画検証：`python3 materials/sine-zero-lab/tests/cinema_revision.py`。冒頭のカメラ前進・水平維持・背景静止、変換文字の2倍表示、解答枠との非重複を横型・縦型で検査する。

@@ -221,11 +221,11 @@
   position: absolute;
   left: 7%;
   width: 86%;
-  top: 21%;
+  top: 19%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  font-size: clamp(15px, 1.55cqw, 31px);
+  font-size: clamp(30px, 3.1cqw, 62px);
 }
 .cinema-conversions > div {
   display: flex;
@@ -360,11 +360,11 @@
 }
 .cinema-portrait .cinema-conversions {
   grid-template-columns: 1fr 1fr;
-  top: 25%;
+  top: 18.5%;
   left: 7%;
   width: 86%;
-  font-size: 3.2cqw;
-  row-gap: 2cqw;
+  font-size: 6.4cqw;
+  row-gap: 1cqw;
 }
 .cinema-portrait .cinema-domain {
   bottom: 23%;
@@ -529,4 +529,11 @@
   .cinema-stage:not(.cinema-portrait) .cinema-kicker {
     display: none;
   }
+}
+
+.cinema-converting .cinema-main-equation {
+  top: 2%;
+}
+.cinema-portrait.cinema-converting .cinema-main-equation {
+  top: 9%;
 }

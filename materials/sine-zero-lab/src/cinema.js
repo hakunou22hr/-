@@ -86,6 +86,7 @@ export class Cinema {
     this.world.update(s, s.t);
     const { t, scene } = s;
     const node = this.nodes;
+    this.container.classList.toggle("cinema-converting", scene === 4 && t < 83);
     Object.values(node).forEach((el) => (el.hidden = true));
     const show = (key) => (node[key].hidden = false);
     const math = (key, value) => {
