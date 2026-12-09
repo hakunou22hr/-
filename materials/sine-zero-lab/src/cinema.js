@@ -95,10 +95,19 @@ export class Cinema {
     };
     $(".cinema-scene", this.container).textContent =
       `0${scene + 1} / ${["sin θ を、高さ t へ", "因数分解で、2つの高さへ", "高さ0の、2つの交点", "高さ−1/2の、2つの交点", "4つの角を、弧度法へ"][scene]}`;
-    $(".cinema-caption", this.container).textContent = filmCaption(
-      this.time,
-      this.duration,
-    );
+    const caption = $(".cinema-caption", this.container);
+    const captionText = filmCaption(this.time, this.duration);
+    if (caption.dataset.caption !== captionText) {
+      caption.dataset.caption = captionText;
+      caption.replaceChildren(
+        ...captionText.split("−1/2").flatMap((part, i) => {
+          if (!i) return [document.createTextNode(part)];
+          const fraction = document.createElement("span");
+          tex(fraction, "-\\frac{1}{2}");
+          return [fraction, document.createTextNode(part)];
+        }),
+      );
+    }
     if (scene === 0) {
       show("algebra");
       node.algebra.style.top = `${36 - 17 * smooth((t - 2.5) / 4.5)}%`;
@@ -124,11 +133,7 @@ export class Cinema {
     if (scene === 1) {
       math(
         "factor-main",
-        t < 16
-          ? "2t^2+t=0"
-          : t < 18
-            ? "t(2t+1)=0"
-            : "\\underbrace{t}_{A}\\,\\underbrace{(2t+1)}_{B}=0",
+        t < 16 ? "2t^2+t=0" : "t(2t+1)=0",
       );
       if (t >= 18) {
         show("factors");
@@ -214,7 +219,7 @@ export class Cinema {
               : "\\sin\\theta=0\\quad\\text{三角形は退化}"
             : (t >= 52 && t < 58) || t >= 63
               ? "\\text{斜辺 }1\\quad\\sin\\theta=-\\frac12\\quad\\text{基準角 }30^\\circ"
-              : `\\sin\\theta\\approx ${s.point.y.toFixed(3)}\\quad\\text{底辺の長さ }|\\cos\\theta|`,
+              : `\\sin\\theta\\approx ${s.point.y.toFixed(3)}`,
         );
     }
     if (scene === 4) {

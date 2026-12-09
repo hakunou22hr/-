@@ -216,12 +216,12 @@ export function filmCaption(raw, duration = 90) {
           : "単位円の高さだから、−1 ≦ t ≦ 1。";
   if (scene === 1)
     return short
-      ? "t(2t＋1)＝0。sin θ では割らない。"
+      ? "積が0なら、少なくとも一方の因数が0。"
       : t < 17
         ? "共通する t でくくり、積の形にする。"
         : t < 22
           ? "積が0なら、どちらかの因数が0。"
-          : "t を sin θ に戻す。sin θ で割ると解を落とす。";
+          : "sin θ＝0 の場合も含め、因数ごとに解く。";
   if (scene === 2)
     return short
       ? "高さ0の2点。θ＝0、π。"
