@@ -75,8 +75,8 @@ for(const [width,height] of [[390,844],[768,1024]]) {
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.screenshot({path:path+'/portrait-'+width+'.png'});
  await page.locator('nav a[href="#lab"]').click();
+ await page.locator('#lab-world').waitFor({state:'visible'});
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- assert.equal(await page.locator('#lab-world').isVisible(),true);
 }
 assert.deepEqual(errors,[]);
 await browser.close();
