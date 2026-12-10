@@ -12,7 +12,8 @@ async function main() {
   const height = portrait ? 960 : 540;
   const fps = 24;
   const startFrame = Number(process.env.START_FRAME || 0);
-  assert(Number.isInteger(startFrame) && startFrame >= 0 && startFrame < fps*length);
+  const endFrame = Number(process.env.END_FRAME || fps*length);
+  assert(Number.isInteger(startFrame) && Number.isInteger(endFrame) && startFrame>=0 && startFrame<endFrame && endFrame<=fps*length);
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--no-sandbox'],
@@ -30,7 +31,7 @@ async function main() {
     ], { stdio: ['pipe','ignore','inherit'] });
     const finished = once(ffmpeg, 'exit');
     try {
-      for (let frame = startFrame; frame < length * fps; frame++) {
+      for (let frame = startFrame; frame < endFrame; frame++) {
         await page.evaluate(t => window.renderFrame(t), frame / fps);
         const image = await page.screenshot({ type: 'jpeg', quality: 91, animations: 'disabled' });
         if (!ffmpeg.stdin.write(image)) await once(ffmpeg.stdin, 'drain');

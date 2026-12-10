@@ -1,0 +1,31 @@
+name: Verify published sequence limits lesson
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: materials/sequence-limits-future-light
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check sequence calculations
+        run: node --test materials/sequence-limits-future-light/verification/model.test.js
+      - name: Install test browser
+        run: |
+          npm install --prefix /tmp/sequence-limits-browser playwright@1.62.1
+          /tmp/sequence-limits-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify the public catalog, lesson and MP4 editions
+        env:
+          PLAYWRIGHT_MODULE: /tmp/sequence-limits-browser/node_modules/playwright
+          LESSON_URL: https://hakunou22hr.github.io/-/materials/sequence-limits-future-light/
+          VERIFY_PUBLISHED: '1'
+        run: node materials/sequence-limits-future-light/verification/browser.cjs

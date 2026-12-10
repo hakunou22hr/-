@@ -8,7 +8,28 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,ar
 const page=await browser.newPage({viewport:{width:1280,height:900}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const url=process.env.LESSON_URL||'http://localhost:5173/materials/sequence-limits-future-light/';
-await page.goto(url,{waitUntil:'networkidle'});
+if(process.env.VERIFY_PUBLISHED) {
+ const catalog=await browser.newPage();
+ const library=new URL('../../',url).href;
+ assert.equal((await catalog.goto(library,{waitUntil:'domcontentloaded'})).status(),200);
+ await catalog.locator('a[href*="sequence-limits-future-light"]').first().waitFor({state:'attached'});
+ await catalog.close();
+}
+const response=await page.goto(url,{waitUntil:'networkidle'});
+assert.equal(response.status(),200);
+if(process.env.VERIFY_PUBLISHED) {
+ const {readFileSync}=require('node:fs');
+ const {createHash}=require('node:crypto');
+ const {join}=require('node:path');
+ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ for(const [id,duration] of [['film-download',150],['reel-download',30]]){
+  await page.locator('#'+id+'[href]').waitFor({state:'attached'});
+  const href=await page.locator('#'+id).evaluate(el=>el.href);
+  const asset=await page.request.get(href,{timeout:60000});
+  assert.equal(asset.status(),200);
+  assert.equal(hash(await asset.body()),hash(readFileSync(join(__dirname,'..','films',`future-light-${duration}s.mp4`))));
+ }
+}
 const seek=async time=>{
  await page.locator('#seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},time);
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
