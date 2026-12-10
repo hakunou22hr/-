@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MAX, sequences, firstTail, valueText, frameAt, shortTimes, times } from '../model.js';
+import { MAX, sequences, firstTail, valueText, frameAt, shortTimes, times, scaleFor } from '../model.js';
 
 test('both film timelines select all eight chapters and retain the conclusion', () => {
   for(const [portrait, cuts] of [[false,times],[true,shortTimes]]) {
@@ -34,8 +34,7 @@ test('parity and symbolic powers remain correct at large n', () => {
   assert.equal(valueText(sequences[10],MAX-1),'−2^999999');
 });
 
-test('the comparisons use the same scale on both sides throughout the film', async () => {
-  const { scaleFor } = await import('../world.js');
+test('the comparisons use the same scale on both sides throughout the film', () => {
   for(const n of [1,10,100,1000,10000,MAX]){
     assert.equal(scaleFor(6,n),1);
     assert.equal(scaleFor(2,n),1);

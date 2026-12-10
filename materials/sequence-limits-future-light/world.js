@@ -1,4 +1,5 @@
-import { MAX, sequences, format, plottedValue } from './model.js';
+import { plate } from './cinematography.js';
+import { MAX, sequences, format, plottedValue, scaleFor } from './model.js';
 
 const palette = { gold:'#ffc36a', white:'#fff3ca', blue:'#61e1ff', red:'#ff5262', green:'#84ffd0', violet:'#ca8dff' };
 const random = x => (Math.sin(x*127.1+7.91)*43758.5453)%1 + 1;
@@ -13,9 +14,6 @@ const smooth = t => (t=Math.max(0,Math.min(1,t)),t*t*(3-2*t));
 const triangle = (x,y,z,s) => [[x-s,y,z],[x,y+s,z],[x+s,y,z+s]];
 const boundHeights = [10,100,1000,10000];
 
-export function scaleFor(scene, n) {
-  return scene===1 ? Math.min(1000,Math.max(1,10**Math.floor(log(n)-1))) : 1;
-}
 function height(s, n, scale, centered) {
   if (s.kind==='positive'||s.kind==='negative'||s===sequences[10]) {
     return (s.exponential ? plottedValue(s,n) : Math.sign(s.value(n))*Math.log10(1+Math.abs(s.value(n))))*scale;
@@ -127,52 +125,55 @@ export class World {
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   }
   classroom(p,ending) {
-    const z=ending ? mix(15,3,p) : mix(1,16,p);
-    this.view(0,0,this.width,this.height,[.5,2.4,z],[0,2.75,24]);
-    this.face([[-14,0,0],[14,0,0],[14,0,24],[-14,0,24]],'#32271f',1);
-    this.face([[-14,0,24],[14,0,24],[14,8,24],[-14,8,24]],'#62544a',1);
-    this.face([[-9,1.1,23.9],[9,1.1,23.9],[9,7,23.9],[-9,7,23.9]],'#a18656',1);
-    this.face([[-8.75,1.3,23.8],[8.75,1.3,23.8],[8.75,6.85,23.8],[-8.75,6.85,23.8]],'#162923',1);
-    for (let i=1;i<=5;i++) {
-      this.line([-14,0,i*4],[14,0,i*4],'#977f65',1,.25);
-      for (const x of [-6,-2,2,6]) {
-        const a=i*3.4;
-        this.face([[x-1,1,a],[x+1,1,a],[x+1,1,a+1.1],[x-1,1,a+1.1]],'#9a6950',1);
-        for (const t of [x-.8,x+.8]) this.line([t,0,a+1],[t,1,a+1],'#878681',3);
-        this.face([[x-.54,.4,a-.5],[x+.54,.4,a-.5],[x+.54,.91,a-.5],[x-.54,.91,a-.5]],'#563c32',1);
-      }
-    }
-    const portrait=this.width<this.height;
-    if(portrait) this.ctx.textAlign='center';
-    this.text([portrait?0:-6.7,5,23.6],'数列は、無限の未来にどこへ向かうのか？','#f4e9cc',
-      Math.max(10,portrait?this.width*.039:this.height*.038));
+    const {ctx,width,height}=this;
+    const progress=ending?1-p:p;
+    this.view(0,0,width,height,[0,0,0],[0,0,1]);
+    plate(ctx,'classroom',[0,0,width,height],0,progress);
+    const size=Math.min(width*.038,height*.042);
+    ctx.textAlign='center';
+    ctx.font='500 '+size+'px system-ui, sans-serif';
+    ctx.shadowColor='#121b17';
+    ctx.shadowBlur=5;
+    ctx.fillStyle='#fff2cf';
+    ctx.fillText('数列は、無限の未来にどこへ向かうのか？',width*.50,height*.343);
     const terms=['1','1/2','1/3','1/4','1/5','…'];
-    this.text([portrait?0:-5,3.35,23.6],terms.slice(0,ending?6:Math.min(6,1+Math.floor(p*7))).join('     '),'#f9db9d',
-      Math.max(11,portrait?this.width*.05:this.height*.047));
-    this.ctx.textAlign='start';
-    if (!ending) this.glow([0,3.2,23.5],palette.gold,1+4*p,.4*p,false);
+    ctx.font=size*1.1+'px Georgia, serif';
+    ctx.fillText(terms.slice(0,ending?6:Math.min(6,1+Math.floor(p*7))).join('    '),width*.50,height*.447);
+    if(!ending && p>.78) {
+      const flare=ctx.createRadialGradient(width*.50,height*.41,0,width*.50,height*.41,width*.53);
+      flare.addColorStop(0,'#fff5c4');
+      flare.addColorStop(.18,'#ffa828a5');
+      flare.addColorStop(1,'#f9890000');
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha=smooth((p-.78)/.22)*.77;
+      ctx.fillStyle=flare;
+      ctx.fillRect(0,0,width,height);
+    }
     this.ctx.restore();
   }
   tunnel(t,p) {
     const z=13+t*18;
     this.view(0,0,this.width,this.height,[Math.sin(t)*.36,Math.sin(t*.7)*.25,z],[0,0,z+18]);
     const c=palette.gold;
+    const lens=Math.max(0,1-Math.abs(p-.47)*12);
+    plate(this.ctx,'tunnel',this.viewport,t,p);
+    if(lens>0)plate(this.ctx,'lens',this.viewport,t,p,lens);
     for(let j=43;j>=0;j--){
       const k=(Math.floor(z/3)-1+j)*3;
       const s=3.6+Math.sin(j*.92)*.42;
       const ring=[[-s,-s,k],[s,-s,k],[s,s,k],[-s,s,k]];
       for(let i=0;i<4;i++){
-        this.line(ring[i],ring[(i+1)%4],c,5,.12);
-        this.line(ring[i],ring[(i+1)%4],c,1.25,.78);
+        this.line(ring[i],ring[(i+1)%4],c,5,.08);
+        this.line(ring[i],ring[(i+1)%4],c,1.25,.37);
         const [x,y]=ring[i];
-        this.line(ring[i],[x,y,k+3],c,1.5,.48);
+        this.line(ring[i],[x,y,k+3],c,1.5,.28);
         this.glow([x,y,k],c,.45,.55);
         const f=(random(j*9+i)%1)*.8+.15;
         this.line([x*f,y,k],[x*f,y,k+18],c,1,.38);
       }
       this.face([[-s,-s,k],[s,-s,k],[s,-s,k+3],[-s,-s,k+3]],'#815321',.10);
     }
-    this.glow([0,0,z+85],palette.white,8,.75);
+    this.glow([0,0,z+85],palette.white,6,.48);
     if(p>.4) this.text([0,-1,z+11],'n → ∞',palette.white,15);
     this.ctx.restore();
   }
@@ -194,6 +195,19 @@ export class World {
     if (film && scene===1 && progress>.37) {eye[0]=.38+drift*.2;eye[1]=yn*.45+.035;eye[2]=zn-4.5+run*.5;}
     if (film && scene===5) eye[1]=mix(yn+.8,5.6,smooth((progress-.54)*2.3));
     this.view(x,0,width,h,eye,target,zoom);
+    if(film){
+      const picture=s.kind==='positive'?'ascent':s.kind==='negative'?'descent':s===sequences[6]?'oscillation':'focus';
+      plate(this.ctx,picture,this.viewport,time,progress,scene===6?.50:.86);
+      if(scene===3||scene===4){
+        const direction=scene===3?1:-1;
+        for(let i=1;i<=35;i++){
+          const angle=i*2.39, drift=(time*.5+random(i))%1;
+          const z=zn-5.5+drift*27,d=Math.sin(angle)*7;
+          const y=yn+((random(i*13)%1)-.5)*16;
+          this.line([d,y,z],[d,y+direction*(.17+1.3*(1-drift)),z],color,1.1,.42*(1-drift));
+        }
+      }
+    }
     const left=-8,right=8,start=Math.max(-8,Math.floor(zn/3)*3-15),end=Math.max(44,zn+25);
     for(let z=start;z<end;z+=3){
       this.line([left,-3,z],[right,-3,z],color,1,.21);
@@ -202,7 +216,7 @@ export class World {
         this.line([3,-7,z],[3,9,z],color,1,.26);
       }
     }
-    for(let x=left;x<=right;x++) this.line([x,-3,start],[x,-3,end],color,1,.19);
+    for(let x=left;x<=right;x++) this.line([x,-3,start],[x,-3,end],color,1,film?.10:.19);
     if(film) {
       for(let j=0;j<15;j++){
         const z=start+j*4;
@@ -290,7 +304,15 @@ export class World {
       if(!showTerm(k)) continue;
       const y=height(s,k,scale,centered);
       const c=s.parity ? (k%2?palette.violet:palette.green) : color;
-      this.glow([0,y,log(k)*6],c,k===n?.60:.24,k===n?1:.52);
+      this.glow([0,y,log(k)*6],c,k===n?.52:.19,k===n?1:.64);
+      if(k===n && film) {
+        const p=this.point([0,y,log(k)*6]);
+        if(p) {
+          const [px,py]=p;
+          this.screenLine([px-14,py],[px+14,py],'#fff7d5',1,.82);
+          this.screenLine([px,py-9],[px,py+9],'#fff7d5',1,.66);
+        }
+      }
       if(k===n) this.text([.28,y+.19,zn],'n = '+format(n),c,13);
     }
     if(s.limit!==undefined && !hideGuides && showTerm(n)){

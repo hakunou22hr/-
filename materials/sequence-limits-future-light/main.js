@@ -1,10 +1,11 @@
+import { ready as artReady } from './cinematography.js';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import './style.css';
 import filmDownload from './films/future-light-150s.mp4?url';
 import reelDownload from './films/future-light-30s.mp4?url';
-import { MAX, sequences, labels, result, plottedValue, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt } from './model.js';
-import { World, scaleFor } from './world.js';
+import { MAX, sequences, labels, result, plottedValue, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt, scaleFor } from './model.js';
+import { World } from './world.js';
 
 const $ = id => document.getElementById(id);
 const math = (el, tex) => { if (el.dataset.tex !== tex) { el.dataset.tex=tex; katex.render(tex,el,{throwOnError:false,output:'htmlAndMathml'}); } };
@@ -299,11 +300,14 @@ initQuestion();readLab();navigate();
 
 if (new URLSearchParams(location.search).has('render')) {
   document.body.classList.add('render-mode');
+  window.renderAssetsReady=artReady;
   window.renderFrame = value => {
     seconds=clamp(value,0,duration);
     renderFilm();
   };
 }
+
+artReady.then(()=>{filmDirty=true;});
 
 let last=performance.now();
 function tick(now) {

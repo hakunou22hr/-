@@ -24,7 +24,7 @@ async function main() {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}?render#${portrait ? 'reel' : 'film'}`);
     await page.waitForFunction(() => typeof window.renderFrame === 'function');
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate(() => Promise.all([document.fonts.ready,window.renderAssetsReady]).then(() => undefined));
     const ffmpeg = spawn('ffmpeg', [
       '-hide_banner','-loglevel','error','-y','-f','image2pipe','-vcodec','mjpeg','-r',String(fps),'-i','-',
       '-an','-c:v','libx264','-threads','1','-preset','veryfast','-crf','21','-pix_fmt','yuv420p','-movflags','+faststart',output,
