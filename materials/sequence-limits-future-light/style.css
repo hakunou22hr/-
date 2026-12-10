@@ -105,3 +105,5 @@ footer{color:var(--muted);text-align:center;margin:2.5rem 0 1.5rem;font-size:.77
 #film-world:active,#lab-world:active{cursor:grabbing}
 .view-hint{color:var(--muted,#adbdcb);font-size:.85rem}
 .render-mode .film-links{display:none!important}
+.caption-math{display:inline-block;vertical-align:middle;margin-inline:.18em}
+.caption-math .katex{font-size:1.18em}

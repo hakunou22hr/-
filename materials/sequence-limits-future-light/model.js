@@ -1,15 +1,15 @@
 export const MAX = 1_000_000;
 export const labels = { finite: '収束', positive: '正の無限大への発散', negative: '負の無限大への発散', oscillation: '振動' };
 export const sequences = [
-  { tex: '\\frac1n', kind: 'finite', value: n => 1/n, limit: 0, gap: n => 1/n, rule: 'n>1/ε なら、以降のすべての項で 0<1/n<ε。' },
-  { tex: '2+\\frac1n', kind: 'finite', value: n => 2+1/n, limit: 2, gap: n => 1/n, rule: '2 との差は 1/n なので、0 に限りなく近づく。' },
+  { tex: '\\frac1n', kind: 'finite', value: n => 1/n, limit: 0, gap: n => 1/n, rule: '項番号を進めれば、0との差を0.01や0.001よりも小さくできます。' },
+  { tex: '2+\\frac1n', kind: 'finite', value: n => 2+1/n, limit: 2, gap: n => 1/n, rule: '項番号を進めると、2との差は0に近づく。' },
   { tex: 'n', kind: 'positive', value: n => n, rule: 'どんな基準値 M に対しても n>M なら、以降のすべての項が M を超える。' },
   { tex: 'n^2', kind: 'positive', value: n => n*n, rule: 'M≥0 に対して n>√M を取れば、以降のすべての項が M を超える。' },
   { tex: '-n', kind: 'negative', value: n => -n, rule: 'n>−M なら、以降のすべての項で −n<M。' },
   { tex: '-n^2', kind: 'negative', value: n => -n*n, rule: 'M≤0 に対して n>√(−M) を取れば、以降のすべての項が M より小さい。' },
   { tex: '(-1)^n', kind: 'oscillation', value: n => n%2 ? -1 : 1, parity: true, rule: '奇数項は −1、偶数項は 1。二つの部分列が異なる値にとどまる。' },
-  { tex: '\\frac{(-1)^n}{n}', kind: 'finite', value: n => (n%2 ? -1 : 1)/n, limit: 0, gap: n => 1/n, parity: true, rule: '符号が交互でも、絶対値は 1/n。振れ幅が縮むので 0 に収束する。' },
-  { tex: '\\left(\\frac12\\right)^n', kind: 'finite', value: n => 2**(-n), limit: 0, gap: n => 2**(-n), exponential: -1, rule: '一項進むごとに 1/2 倍になる。n>log₂(1/ε) なら 2⁻ⁿ<ε。' },
+  { tex: '\\frac{(-1)^n}{n}', kind: 'finite', value: n => (n%2 ? -1 : 1)/n, limit: 0, gap: n => 1/n, parity: true, rule: '符号が交互でも、0との差は小さくなっていくので0に収束する。' },
+  { tex: '\\left(\\frac12\\right)^n', kind: 'finite', value: n => 2**(-n), limit: 0, gap: n => 2**(-n), exponential: -1, rule: '一項進むごとに半分になるので、0に近づく。' },
   { tex: '2^n', kind: 'positive', value: n => 2**n, exponential: 1, rule: 'M>0 に対して n>log₂ M なら、以降のすべての項で 2ⁿ>M。' },
   { tex: '(-2)^n', kind: 'oscillation', value: n => (n%2 ? -1 : 1)*2**n, exponential: 1, parity: true, rule: '偶数項は +∞、奇数項は −∞ に向かう。数列全体はいずれにも発散せず、振動する。' },
   { tex: '3', kind: 'finite', value: () => 3, limit: 3, gap: () => 0, rule: 'すべての項が 3。3 との差は常に 0。' },

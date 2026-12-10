@@ -23,7 +23,7 @@
         <div class="film-heading"><span id="scene-count"></span><strong id="scene-title"></strong><div id="film-equation"></div></div>
         <aside id="film-lens" class="lens glass"><div class="lens-name">未来観測レンズ</div><div id="film-observation"></div></aside>
         <div id="film-classification" class="film-classification" hidden><span>収束<br>有限の値 α</span><span>発散<br>正の無限大</span><span>発散<br>負の無限大</span><span>発散<br>振動</span></div>
-        <div id="film-compare" hidden><span>(−1)ⁿ　極限なし</span><span>(−1)ⁿ/n　極限 0</span></div>
+        <div id="film-compare" hidden><span>(−1)ⁿ　極限なし</span><span><span id="film-compare-fraction"></span>　極限 0</span></div>
         <p id="film-caption" class="glass"></p>
       </div>
       <button id="film-overlay" type="button" aria-label="映画を再生">▶</button>
@@ -65,7 +65,7 @@
         <label>項番号 n <input id="n-value" type="number" min="1" max="1000000" value="1"></label>
         <input id="n" aria-label="項番号の対数スライダー" type="range" min="0" max="6" step=".001" value="0">
         <div class="ends"><span>1</span><span>1,000,000</span></div>
-        <label id="epsilon-control">許容範囲 ε <select id="epsilon"><option>0.1</option><option>0.01</option><option>0.001</option></select></label>
+        <label id="epsilon-control">極限値との差を、どれだけ小さくしたい？ <select id="epsilon"><option>0.1</option><option>0.01</option><option>0.001</option></select></label>
         <label id="threshold-control" hidden>基準値 M <input id="threshold" type="number" value="10" step="any"></label>
         <label id="parity-control" hidden>項の表示 <select id="parity"><option value="all">すべて</option><option value="odd">奇数項のみ</option><option value="even">偶数項のみ</option></select></label>
         <div class="checks">

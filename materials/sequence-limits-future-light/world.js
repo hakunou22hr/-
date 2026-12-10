@@ -123,6 +123,44 @@ export class World {
     this.ctx.fillStyle=color;
     this.ctx.fillText(text,a[0],a[1]);
   }
+  numberLabels(labels) {
+    const {ctx,viewport:[left,top,width,height]}=this;
+    const placed=[];
+    ctx.save();
+    ctx.textAlign='left';
+    ctx.textBaseline='middle';
+    for(const {point,value,color,primary} of labels){
+      const anchor=this.point(point);
+      if(!anchor)continue;
+      const [px,py]=anchor;
+      if(px<left||px>left+width||py<top||py>top+height)continue;
+      const size=Math.min(width*.055,height*(primary?.057:.048),primary?35:28);
+      const pad=Math.max(4,size*.29),boxHeight=size+pad*2;
+      ctx.font='700 '+size+'px system-ui, sans-serif';
+      const boxWidth=ctx.measureText(value).width+pad*2;
+      const fits=(x,y)=>x>=left+3&&x+boxWidth<=left+width-3&&y>=top+3&&y+boxHeight<=top+height-3&&
+        placed.every(r=>x+boxWidth+3<r.x||x>r.x+r.w+3||y+boxHeight+3<r.y||y>r.y+r.h+3);
+      const positions=[
+        [px+12,py-boxHeight-8],[px+12,py+9],[px-boxWidth-12,py-boxHeight-8],[px-boxWidth-12,py+9],
+      ];
+      const position=positions.find(([x,y])=>fits(x,y));
+      if(!position&&!primary)continue;
+      const [x,y]=position??[
+        Math.min(left+width-boxWidth-3,Math.max(left+3,px+12)),
+        Math.min(top+height-boxHeight-3,Math.max(top+3,py-boxHeight-8)),
+      ];
+      this.screenLine([px,py],[Math.min(Math.max(px,x),x+boxWidth),Math.min(Math.max(py,y),y+boxHeight)],color,1.5,.75);
+      ctx.fillStyle='rgba(5, 9, 17, .93)';
+      ctx.fillRect(x,y,boxWidth,boxHeight);
+      ctx.strokeStyle=color;
+      ctx.lineWidth=1;
+      ctx.strokeRect(x+.5,y+.5,boxWidth-1,boxHeight-1);
+      ctx.fillStyle='#fffdf5';
+      ctx.fillText(value,x+pad,y+boxHeight/2);
+      placed.push({x,y,w:boxWidth,h:boxHeight});
+    }
+    ctx.restore();
+  }
   background(color) {
     const {ctx,width:w,height:h}=this;
     ctx.fillStyle='#050711';ctx.fillRect(0,0,w,h);
@@ -142,9 +180,16 @@ export class World {
     ctx.shadowBlur=5;
     ctx.fillStyle='#fff2cf';
     ctx.fillText('数列は、無限の未来にどこへ向かうのか？',width*.50,height*.343);
-    const terms=['1','1/2','1/3','1/4','1/5','…'];
-    ctx.font=size*1.1+'px Georgia, serif';
-    ctx.fillText(terms.slice(0,ending?6:Math.min(6,1+Math.floor(p*7))).join('    '),width*.50,height*.447);
+    const termCount=ending?6:Math.min(6,1+Math.floor(p*7));
+    ctx.font=size*1.05+'px Georgia, serif';
+    ctx.textBaseline='middle';
+    for(let i=0;i<termCount;i++){
+      const x=width*.5+(i-2.5)*size*2.2,y=height*.446;
+      if(i===0||i===5){ctx.fillText(i===0?'1':'…',x,y);continue;}
+      ctx.fillText('1',x,y-size*.54);
+      ctx.fillRect(x-size*.38,y, size*.76,Math.max(1,size*.055));
+      ctx.fillText(String(i+1),x,y+size*.60);
+    }
     if(!ending && p>.78) {
       const flare=ctx.createRadialGradient(width*.50,height*.41,0,width*.50,height*.41,width*.53);
       flare.addColorStop(0,'#fff5c4');
@@ -238,6 +283,7 @@ export class World {
   }
   chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false,motion=0,recap=false}) {
     const {height:h}=this;
+    const labels=[];
     const centered=film&&(scene===1||scene===2||scene===6);
     const scale=film ? scaleFor(scene,n) : 1;
     const zn=log(n)*6;
@@ -307,7 +353,7 @@ export class World {
       if (scene===2 || !film) plane(y0,palette.gold,.35);
       this.line([0,y0,start],[0,y0,end],palette.white,6,.16);
       this.line([0,y0,start],[0,y0,end],palette.white,1.8,.95);
-      this.text([.15,y0,zn+2],String(s.limit),palette.white,14);
+      labels.push({point:[0,y0,zn+2],value:String(s.limit),color:palette.white});
       if(!film){
         plane(s.limit+epsilon,palette.gold,.13,2);
         plane(s.limit-epsilon,palette.gold,.13,2);
@@ -342,7 +388,7 @@ export class World {
           this.face([[-7,y,z-2],[7,y,z-2],[7,y,z+2],[-7,y,z+2]],color,.12);
           for(let j=-7;j<=7;j++) this.line([j,y,z-2],[j,y,z+2],color,1,.42);
         }
-        this.text([1.3,y+.14,z],format(v),color,12);
+        labels.push({point:[1.3,y+.14,z],value:format(v),color});
       }
     }
     const observed=new Set([n]);
@@ -361,12 +407,13 @@ export class World {
           this.screenLine([px,py-9],[px,py+9],'#fff7d5',1,.66);
         }
       }
-      if(k===n) this.text([.28,y+.19,zn],'n = '+format(n),c,13);
+      if(k===n) labels.unshift({point:[0,y,zn],value:'n = '+format(n),color:c,primary:true});
     }
     if(s.limit!==undefined && !hideGuides && showTerm(n)){
       this.line([0,y0,zn],[0,yn,zn],palette.white,2,.88);
       this.glow([0,y0,zn],palette.white,.15,.65,false);
     }
+    this.numberLabels(labels);
     this.ctx.restore();
   }
   draw(frame) {
