@@ -33,3 +33,12 @@ test('parity and symbolic powers remain correct at large n', () => {
   assert.equal(valueText(sequences[8],MAX),'2^-1000000');
   assert.equal(valueText(sequences[10],MAX-1),'−2^999999');
 });
+
+test('the comparisons use the same scale on both sides throughout the film', async () => {
+  const { scaleFor } = await import('../world.js');
+  for(const n of [1,10,100,1000,10000,MAX]){
+    assert.equal(scaleFor(6,n),1);
+    assert.equal(scaleFor(2,n),1);
+  }
+  assert.deepEqual([1,10,100,1000,10000].map(n=>scaleFor(1,n)),[1,1,10,100,1000]);
+});

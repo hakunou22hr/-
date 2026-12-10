@@ -13,11 +13,8 @@ const smooth = t => (t=Math.max(0,Math.min(1,t)),t*t*(3-2*t));
 const triangle = (x,y,z,s) => [[x-s,y,z],[x,y+s,z],[x+s,y,z+s]];
 const boundHeights = [10,100,1000,10000];
 
-export function scaleFor(s, n, zoom = 1, film = false) {
-  const convergence = s === sequences[0] || s === sequences[1] || s === sequences[7];
-  if (film && convergence) return Math.min(1000, 10**Math.floor(log(n))) * zoom;
-  if (s.kind==='positive'||s.kind==='negative'||s===sequences[10]) return zoom;
-  return zoom;
+export function scaleFor(scene, n) {
+  return scene===1 ? Math.min(1000,Math.max(1,10**Math.floor(log(n)-1))) : 1;
 }
 function height(s, n, scale, centered) {
   if (s.kind==='positive'||s.kind==='negative'||s===sequences[10]) {
@@ -145,9 +142,14 @@ export class World {
         this.face([[x-.54,.4,a-.5],[x+.54,.4,a-.5],[x+.54,.91,a-.5],[x-.54,.91,a-.5]],'#563c32',1);
       }
     }
-    this.text([-6.7,5,23.6],'数列は、無限の未来にどこへ向かうのか？','#f4e9cc',Math.max(10,this.height*.038));
+    const portrait=this.width<this.height;
+    if(portrait) this.ctx.textAlign='center';
+    this.text([portrait?0:-6.7,5,23.6],'数列は、無限の未来にどこへ向かうのか？','#f4e9cc',
+      Math.max(10,portrait?this.width*.039:this.height*.038));
     const terms=['1','1/2','1/3','1/4','1/5','…'];
-    this.text([-5,3.35,23.6],terms.slice(0,ending?6:Math.min(6,1+Math.floor(p*7))).join('     '),'#f9db9d',Math.max(11,this.height*.047));
+    this.text([portrait?0:-5,3.35,23.6],terms.slice(0,ending?6:Math.min(6,1+Math.floor(p*7))).join('     '),'#f9db9d',
+      Math.max(11,portrait?this.width*.05:this.height*.047));
+    this.ctx.textAlign='start';
     if (!ending) this.glow([0,3.2,23.5],palette.gold,1+4*p,.4*p,false);
     this.ctx.restore();
   }
@@ -177,7 +179,7 @@ export class World {
   chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false}) {
     const {height:h}=this;
     const centered=film&&(scene===1||scene===2||scene===6);
-    const scale=scaleFor(s,n,1,film);
+    const scale=film ? scaleFor(scene,n) : 1;
     const zn=log(n)*6;
     const yn=height(s,n,scale,centered);
     const y0=centered?0:s.limit||0;

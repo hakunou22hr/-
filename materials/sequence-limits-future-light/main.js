@@ -4,7 +4,7 @@ import './style.css';
 import filmDownload from './films/future-light-150s.mp4?url';
 import reelDownload from './films/future-light-30s.mp4?url';
 import { MAX, sequences, labels, result, plottedValue, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt } from './model.js';
-import { World } from './world.js';
+import { World, scaleFor } from './world.js';
 
 const $ = id => document.getElementById(id);
 const math = (el, tex) => { if (el.dataset.tex !== tex) { el.dataset.tex=tex; katex.render(tex,el,{throwOnError:false,output:'htmlAndMathml'}); } };
@@ -39,7 +39,7 @@ function filmCaption({scene,progress:p,n}) {
   if(scene===0) return p<.40?'数列は、無限の未来にどこへ向かうのか？':'項番号 n を進め、光の世界へ。';
   if(scene===1) {
     if(p<.26) return 'n が大きくなると、0との差が小さくなる。';
-    if(p<.72) return `0 に限りなく近づく。距離を ${format(Math.min(1000,10**Math.floor(Math.log10(n))))} 倍にして観測。`;
+    if(p<.72) return `0 に限りなく近づく。距離を ${format(scaleFor(scene,n))} 倍にして観測。`;
     return 'どの有限の n でも 1/n > 0。ある項以降は、どんな正の許容差よりも小さくなる。';
   }
   if(scene===2) return p<.63 ? '光の平面は高さ2。平面との差は |aₙ − 2| = 1/n。' : '収束先は0とは限らない。この数列は2に収束する。';
