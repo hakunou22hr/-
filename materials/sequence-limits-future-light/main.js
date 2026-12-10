@@ -11,7 +11,8 @@ const $ = id => document.getElementById(id);
 const math = (el, tex) => { if (el.dataset.tex !== tex) { el.dataset.tex=tex; katex.render(tex,el,{throwOnError:false,output:'htmlAndMathml'}); } };
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const stamp = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-const prefix = ['1/n','2 + 1/n','n','n²','−n','−n²','(−1)ⁿ','(−1)ⁿ/n','(1/2)ⁿ','2ⁿ','(−2)ⁿ','3（定数列）'];
+const optionNames = ['1をnで割る','2に、1をnで割った値を足す','n','n²','−n','−n²','(−1)ⁿ','符号を交互に変え、1をnで割る','2の逆数のn乗','2ⁿ','(−2)ⁿ','3（定数列）'];
+const formulas = sequences.map(s=>katex.renderToString(s.tex,{throwOnError:false}));
 const next = n => MAX===n?'観測上限':format(Math.min(MAX,10**(Math.floor(Math.log10(n))+1)));
 const text = (el,value) => { if(el.textContent!==value) el.textContent=value; };
 const supportedPages = ['film','reel','lab','classify','quiz'];
@@ -44,14 +45,27 @@ function filmCaption({scene,progress:p,n}) {
   if(scene===1) {
     if(p<.26) return 'n が大きくなると、0との差が小さくなる。';
     if(p<.72) return `0 に限りなく近づく。距離を ${format(scaleFor(scene,n))} 倍にして観測。`;
-    return 'どの有限の n でも 1/n > 0。ある項以降は、どんな正の許容差よりも小さくなる。';
+    if(p>.87)return '0との差は、どんな小さな正の数を決めても、ある項から先はずっとその数より小さくなる。';
+    return ['どの項でも ', '\\frac{1}{n}>0', '。でも、0との差は、0.01や0.001よりも小さくできる。'];
   }
-  if(scene===2) return p<.63 ? '光の平面は高さ2。平面との差は |aₙ − 2| = 1/n。' : '収束先は0とは限らない。この数列は2に収束する。';
-  if(scene===3) return p<.35 ? '1、4、9、16、25、……。光の壁は有限の基準値。' : 'どれほど大きな数を用意しても、ある項以降はその数より大きくなる。縦軸は符号付き対数。';
-  if(scene===4) return p<.35 ? '−1、−4、−9、−16、−25、……。光の壁は有限の基準値。' : 'どれほど小さな数を用意しても、ある項以降はその数より小さくなる。縦軸は符号付き対数。';
+  if(scene===2) return p<.63 ? ['光の平面は高さ2。平面との差は ', '\\left|a_n-2\\right|=\\frac{1}{n}', '。'] : '収束先は0とは限らない。この数列は2に収束する。';
+  if(scene===3) return p<.35 ? '1、4、9、16、25、……。光の壁の数字が値の目印。大きな値ほど目盛りの間隔を縮めている。' : 'どれほど大きな数を決めても、ある項から先はずっとその数を上回る。';
+  if(scene===4) return p<.35 ? '−1、−4、−9、−16、−25、……。光の壁の数字が値の目印。0から離れるほど目盛りの間隔を縮めている。' : 'どれほど小さな数を決めても、ある項から先はずっとその数を下回る。';
   if(scene===5) return p<.57 ? '奇数番目は −1、偶数番目は 1。' : '二つの高さの間隔は変わらない。一つの値に近づかず、極限は存在しない。';
   if(scene===6) return p<.45?'左右を同じ項番号で比較。左の幅は一定、右の幅は縮む。':'上下に振動しても、振れ幅が0に近づけば収束する場合がある。';
   return p<.75 ? '収束は有限の値へ。発散には正の無限大、負の無限大、振動がある。' : '数列の未来は、一般項の性質から判断する。';
+}
+function setFilmCaption(caption) {
+  const el=$('film-caption');
+  const key=JSON.stringify(caption);
+  if(el.dataset.caption===key)return;
+  el.dataset.caption=key;
+  if(typeof caption==='string'){el.textContent=caption;return;}
+  const [before,tex,after]=caption;
+  const fraction=document.createElement('span');
+  fraction.className='caption-math';
+  math(fraction,tex);
+  el.replaceChildren(before,fraction,after);
 }
 function renderFilm() {
   const frame=frameAt(seconds,portrait);
@@ -69,11 +83,12 @@ function renderFilm() {
   }
   $('film-classification').hidden=scene!==7||p>.75;
   $('film-compare').hidden=scene!==6;
+  if(scene===6)math($('film-compare-fraction'),sequences[7].tex);
   $('film-lens').hidden=(scene===0&&p<.4)||scene===7;
   const gap=s.gap ? '差 '+format(s.gap(n)) : '差 —';
   text($('film-observation'), `n = ${format(n)}　aₙ = ${valueText(s,n)}\n${gap}　次: ${scene>=3&&scene<=6?format(n+1):next(n)}\n数学で求めた極限 ${result(s)}`);
   $('film-observation').style.whiteSpace='pre-line';
-  text($('film-caption'),filmCaption(frame));
+  setFilmCaption(filmCaption(frame));
   $('seek').value=seconds;
   text($('clock'),stamp(seconds)+' / '+stamp(duration));
   chapterButtons.forEach((b,i)=>b.toggleAttribute('aria-current',i===scene));
@@ -142,8 +157,8 @@ $('fullscreen').onclick=async()=>{
 
 function selectOption(select, i, name) { select.add(new Option(name,String(i))); }
 sequences.forEach((s,i)=>{
-  selectOption($('sequence'),i,prefix[i]);
-  selectOption($('compare'),i,prefix[i]);
+  selectOption($('sequence'),i,optionNames[i]);
+  selectOption($('compare'),i,optionNames[i]);
 });
 document.querySelectorAll('[data-example]').forEach(el=>math(el,limitTex(sequences[+el.dataset.example])));
 function readLab() {
@@ -229,12 +244,22 @@ function graph() {
     const mid=(Math.max(...heights)+Math.min(...heights))/2;
     const range=Math.max(.01,Math.max(...heights)-Math.min(...heights))/state.zoom;
     const plotTop=48, plotBottom=height-34;
-    const xy=(n,y)=>[offset+45+(n-first)/(last-first||1)*(panel-62),plotBottom-(y-mid+range*.65)/(range*1.3)*(plotBottom-plotTop)];
+    const ticks=[-.5,0,.5].map(factor=>{
+      const y=mid+range*factor;
+      const magnitude=Math.abs(y);
+      const label=logarithmic
+        ? magnitude>=9 ? (y<0?'−':'')+'10^'+Math.round(magnitude*100)/100
+          : format(Math.sign(y)*Math.expm1(magnitude*Math.LN10))
+        : Number(y.toPrecision(3)).toString();
+      return {y,label};
+    });
     ctx.font='12px system-ui';
+    const gutter=Math.min(panel*.54,Math.max(45,...ticks.map(t=>ctx.measureText(t.label).width+10)));
+    const xy=(n,y)=>[offset+gutter+(n-first)/(last-first||1)*(panel-gutter-16),plotBottom-(y-mid+range*.65)/(range*1.3)*(plotBottom-plotTop)];
     ctx.fillStyle='#c0cadd';
-    ctx.fillText(prefix[i],offset+13,18);
-    ctx.fillText(logarithmic?'符号付き対数':'aₙ',offset+13,36);
-    ctx.save();ctx.beginPath();ctx.rect(offset+42,plotTop,panel-54,plotBottom-plotTop+1);ctx.clip();
+    ctx.fillText(optionNames[i],offset+13,18,panel-22);
+    ctx.fillText(logarithmic?'値（目盛りの間隔を圧縮）':'数列の値 aₙ',offset+13,36,panel-22);
+    ctx.save();ctx.beginPath();ctx.rect(offset+gutter-3,plotTop,panel-gutter-9,plotBottom-plotTop+1);ctx.clip();
     for (const y of guides){
       const [x, py]=xy(first,y), [x2]=xy(last,y);
       ctx.strokeStyle='#a78555';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,py);ctx.lineTo(x2,py);ctx.stroke();ctx.setLineDash([]);
@@ -246,12 +271,11 @@ function graph() {
     }
     ctx.restore();
     ctx.fillStyle='#c0cadd';
-    for (const factor of [-.5,0,.5]) {
-      const y=mid+range*factor;
+    for (const {y,label} of ticks) {
       const [,py]=xy(first,y);
-      ctx.fillText(Number(y.toPrecision(3)).toString(),offset+2,py+4);
+      ctx.fillText(label,offset+2,py+4,gutter-8);
     }
-    ctx.fillText(format(first),offset+45,height-10);
+    ctx.fillText(format(first),offset+gutter,height-10);
     ctx.fillText(format(last)+' → n',offset+Math.max(50,panel-95),height-10);
   });
 }
@@ -264,7 +288,7 @@ function updateLab() {
 
   $('lab-observations').innerHTML=ids.map(i=>{
     const s=sequences[i], gap=s.gap ? (s.exponential && state.n>35 ? '2^−'+state.n : format(s.gap(state.n))) : '—';
-    return `<dl><dt>一般項</dt><dd>${prefix[i]}</dd><dt>項番号 n</dt><dd>${format(state.n)}</dd><dt>値</dt><dd>${valueText(s,state.n)}</dd>
+    return `<dl><dt>一般項</dt><dd>${formulas[i]}</dd><dt>項番号 n</dt><dd>${format(state.n)}</dd><dt>値</dt><dd>${valueText(s,state.n)}</dd>
     ${$('show-gap').checked?'<dt>極限値との差</dt><dd>'+gap+'</dd>':''}<dt>次の観測</dt><dd>${next(state.n)}</dd>
     ${$('show-class').checked?'<dt>極限</dt><dd>'+result(s)+'</dd>':''}</dl>`;
   }).join('');
@@ -274,8 +298,8 @@ function updateLab() {
     if(!showClass && state.hideGuides) return '';
     const tailText=s.kind==='finite' ? `n ≥ ${format(tail)} のすべての項で |aₙ − ${s.limit}| < ${state.epsilon}。`
       : tail===null ? '' : `n ≥ ${format(tail)} のすべての項で aₙ ${s.kind==='positive'?'>':'<'} ${format(state.threshold)}。`;
-    return `<p><strong>${prefix[i]}${showClass?' · '+labels[s.kind]:''}</strong> ${!state.hideGuides?tailText:''}</p>` +
-      (showClass?`<p>${s.rule}</p>`:'')+(expScale(s)?'<p>高さの尺度：sgn(aₙ) log₁₀(1 + |aₙ|)。横方向は項番号の対数。</p>':'');
+    return `<p><strong>${formulas[i]}${showClass?' · '+labels[s.kind]:''}</strong> ${!state.hideGuides?tailText:''}</p>` +
+      (showClass?`<p>${s.rule}</p>`:'')+(expScale(s)?'<p>大きな値も画面に入るように、0から離れるほど縦の目盛りの間隔を縮めています。目盛りの数字は数列の値です。</p>':'');
   }).join('');
   $('analysis').hidden=!$('analysis').textContent;
   const start=Math.max(1,state.n-3), end=Math.min(MAX,start+7);
@@ -286,7 +310,7 @@ function updateLab() {
       const s=sequences[i];return `<td>${s.parity&&state.parity!=='all'&&((n%2===1)!==(state.parity==='odd'))?'—':valueText(s,n)}</td>`;
     }).join('')}</tr>`);
   }
-  $('terms').innerHTML=`<table><thead><tr><th>n</th>${ids.map(i=>'<th>'+prefix[i]+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  $('terms').innerHTML=`<table><thead><tr><th>n</th>${ids.map(i=>'<th>'+formulas[i]+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 questionIds.forEach((_,i)=>selectOption($('question'),i,`第 ${i+1} 問`));
 for(const [kind,label] of Object.entries(labels)) {
