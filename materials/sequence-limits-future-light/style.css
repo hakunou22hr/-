@@ -93,3 +93,5 @@ footer{color:var(--muted);text-align:center;margin:2.5rem 0 1.5rem;font-size:.77
 .render-mode .bar,.render-mode .hero,.render-mode footer,.render-mode .transport,.render-mode .chapters,.render-mode .action,.render-mode #film-overlay{display:none!important}
 .render-mode main{width:100%;margin:0}
 .render-mode .player{width:100%;height:100dvh;border:0;border-radius:0}
+
+.film-links{display:flex;flex-wrap:wrap;gap:1.1em;align-items:center}

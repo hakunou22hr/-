@@ -1,7 +1,9 @@
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import './style.css';
-import { MAX, sequences, labels, result, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt } from './model.js';
+import filmDownload from './films/future-light-150s.mp4?url';
+import reelDownload from './films/future-light-30s.mp4?url';
+import { MAX, sequences, labels, result, plottedValue, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt } from './model.js';
 import { World } from './world.js';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +14,8 @@ const prefix = ['1/n','2 + 1/n','n','n²','−n','−n²','(−1)ⁿ','(−1)ⁿ
 const next = n => MAX===n?'観測上限':format(Math.min(MAX,10**(Math.floor(Math.log10(n))+1)));
 const text = (el,value) => { if(el.textContent!==value) el.textContent=value; };
 const supportedPages = ['film','reel','lab','classify','quiz'];
+$('film-download').href=filmDownload;
+$('reel-download').href=reelDownload;
 const film = new World($('film-world'));
 const lab = new World($('lab-world'));
 const quiz = new World($('quiz-world'));
@@ -84,13 +88,16 @@ $('film-overlay').onclick=toggleFilm;
 $('restart-film').onclick=()=>{seek(0);setFilmPlaying(true);};
 $('seek').oninput=e=>{seek(+e.target.value);$('film-overlay').hidden=seconds>0||filmPlaying;};
 $('fullscreen').onclick=async()=>{
-  if(document.fullscreenElement) await document.exitFullscreen();
-  else if($('cinema').requestFullscreen) await $('cinema').requestFullscreen();
-  else {
-    const open=$('cinema').classList.toggle('expanded');
-    document.body.classList.toggle('expanded-player',open);
-    text($('fullscreen'),open?'全画面を閉じる':'全画面');
+  if(document.fullscreenElement) {
+    await document.exitFullscreen();
+    return;
   }
+  if (!$('cinema').classList.contains('expanded') && $('cinema').requestFullscreen) {
+    try { await $('cinema').requestFullscreen(); return; } catch {}
+  }
+  const open=$('cinema').classList.toggle('expanded');
+  document.body.classList.toggle('expanded-player',open);
+  text($('fullscreen'),open?'全画面を閉じる':'全画面');
 };
 
 function selectOption(select, i, name) { select.add(new Option(name,String(i))); }
@@ -158,9 +165,7 @@ $('lab-world').onkeydown=e=>{
 };
 
 const expScale = s => s.kind==='positive'||s.kind==='negative'||s===sequences[10];
-const plottedValue = (s,n) => expScale(s)
-  ? s.exponential ? (s.parity && n%2 ? -1 : 1)*n*Math.log10(2) : Math.sign(s.value(n))*Math.log10(1+Math.abs(s.value(n)))
-  : s.value(n);
+
 function graph() {
   const c=$('graph'), {width,height}=c.getBoundingClientRect(), r=Math.min(devicePixelRatio,2);
   c.width=width*r;c.height=height*r;
@@ -269,12 +274,17 @@ function navigate() {
   const movie=route==='film'||route==='reel';
   $('cinema').hidden=!movie;
   for (const page of ['lab','classify','quiz']) $(page).hidden=route!==page;
-  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+route));
+  document.querySelectorAll('nav a').forEach(a=>{
+    if (a.hash==='#'+route) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
   if(movie) {
     portrait=route==='reel';
     duration=portrait?30:150;
     $('player').classList.toggle('portrait',portrait);
     $('seek').max=duration;
+    $('film-download').hidden=portrait;
+    $('reel-download').hidden=!portrait;
     if(changed){seek(0);setFilmPlaying(false);}
     filmDirty=true;
   } else {

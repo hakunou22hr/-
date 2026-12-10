@@ -51,3 +51,10 @@ export function frameAt(seconds, portrait = false) {
     scene===2 && progress<.32 ? 1+Math.floor(progress*12) : milestones[Math.min(5,Math.floor(progress*6))];
   return { scene, progress, n, time: times[scene]+progress*(times[scene+1]-times[scene]), portrait, sequence: sceneSequences[scene] };
 }
+
+export function plottedValue(s,n) {
+  if (s.kind !== 'positive' && s.kind !== 'negative' && s !== sequences[10]) return s.value(n);
+  const value=s.value(n);
+  if (Number.isFinite(value)) return Math.sign(value)*Math.log1p(Math.abs(value))*Math.LOG10E;
+  return (value < 0 ? -1 : 1)*n*Math.log10(2);
+}

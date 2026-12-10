@@ -1,4 +1,4 @@
-import { MAX, sequences, format } from './model.js';
+import { MAX, sequences, format, plottedValue } from './model.js';
 
 const palette = { gold:'#ffc36a', white:'#fff3ca', blue:'#61e1ff', red:'#ff5262', green:'#84ffd0', violet:'#ca8dff' };
 const random = x => (Math.sin(x*127.1+7.91)*43758.5453)%1 + 1;
@@ -21,8 +21,7 @@ export function scaleFor(s, n, zoom = 1, film = false) {
 }
 function height(s, n, scale, centered) {
   if (s.kind==='positive'||s.kind==='negative'||s===sequences[10]) {
-    if (s.exponential) return (s.kind==='negative'||s.parity&&n%2 ? -1 : 1)*n*Math.LOG10E*Math.LN2*scale;
-    return Math.sign(s.value(n))*Math.log10(1+Math.abs(s.value(n)))*scale;
+    return (s.exponential ? plottedValue(s,n) : Math.sign(s.value(n))*Math.log10(1+Math.abs(s.value(n))))*scale;
   }
   if (centered && s.limit !== undefined) return (s===sequences[1] ? 1/n : s===sequences[11] ? 0 : s.value(n))*scale;
   return s.value(n)*scale;
@@ -189,7 +188,7 @@ export class World {
     const cameraHeight=(scene===2?5.5-3.2*smooth(progress):scene===3?-1:scene===4?2.6:2.1)+Math.sin(tilt)*5;
     const run=film ? Math.sin(progress*Math.PI)*2.5 : 0;
     const eye=[lateral,yn+cameraHeight,zn-8-Math.abs(Math.sin(orbit))*3+run];
-    const target=[0,yn*.65,zn+8];
+    const target=[0,film ? yn*.65 : yn,zn+8];
     if (film && scene===1 && progress>.37) {eye[0]=.38+drift*.2;eye[1]=yn*.45+.035;eye[2]=zn-4.5+run*.5;}
     if (film && scene===5) eye[1]=mix(yn+.8,5.6,smooth((progress-.54)*2.3));
     this.view(x,0,width,h,eye,target,zoom);
