@@ -21,6 +21,9 @@ const film = new World($('film-world'));
 const lab = new World($('lab-world'));
 const quiz = new World($('quiz-world'));
 let route='film', portrait=false, seconds=0, duration=150, filmPlaying=false, filmDirty=true;
+const filmView={orbit:0,tilt:0};
+let filmDrag=null,labTime=0,labPulse=0;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const initialLab = { n:1, sequence:0, compare:null, zoom:1, orbit:0, tilt:0 };
 const state = {...initialLab};
 let labProgress=0, labPlaying=false, labDirty=true;
@@ -54,7 +57,8 @@ function renderFilm() {
   const frame=frameAt(seconds,portrait);
   const {scene,progress:p,n,sequence}=frame;
   const s=sequences[sequence];
-  film.draw({...frame,film:true});
+  $('film-world').classList.toggle('orbit-enabled',scene>0&&scene<7);
+  film.draw({...frame,...filmView,film:true});
   text($('scene-count'),`SCENE ${String(scene+1).padStart(2,'0')} / 08`);
   text($('scene-title'),scene===0 && p>.55?'∞ ― 無限の未来を見通す光 ―':names[scene]);
   $('film-equation').hidden=scene===7;
@@ -74,7 +78,15 @@ function renderFilm() {
   text($('clock'),stamp(seconds)+' / '+stamp(duration));
   chapterButtons.forEach((b,i)=>b.toggleAttribute('aria-current',i===scene));
 }
-function seek(value) { seconds=clamp(value,0,duration); filmDirty=true; }
+function resetFilmView() {
+  filmView.orbit=filmView.tilt=0;
+  filmDirty=true;
+}
+function seek(value) {
+  const nextTime=clamp(value,0,duration);
+  if(frameAt(nextTime,portrait).scene!==frameAt(seconds,portrait).scene)resetFilmView();
+  seconds=nextTime;filmDirty=true;
+}
 function setFilmPlaying(value) {
   filmPlaying=value;
   text($('play-film'),value?'一時停止':'再生');
@@ -86,7 +98,34 @@ function toggleFilm() {
 }
 $('play-film').onclick=toggleFilm;
 $('film-overlay').onclick=toggleFilm;
-$('restart-film').onclick=()=>{seek(0);setFilmPlaying(true);};
+$('restart-film').onclick=()=>{resetFilmView();seek(0);setFilmPlaying(true);};
+$('reset-film-view').onclick=resetFilmView;
+const filmCanvas=$('film-world');
+const canOrbitFilm=()=>[1,2,3,4,5,6].includes(frameAt(seconds,portrait).scene);
+filmCanvas.onpointerdown=e=>{
+  if(e.button!==0||!canOrbitFilm())return;
+  filmDrag=[e.clientX,e.clientY];
+  filmCanvas.setPointerCapture(e.pointerId);
+};
+filmCanvas.onpointermove=e=>{
+  if(!filmDrag||!canOrbitFilm())return;
+  const dx=e.clientX-filmDrag[0],dy=e.clientY-filmDrag[1];
+  if(!dx&&!dy)return;
+  setFilmPlaying(false);
+  filmView.orbit=clamp(filmView.orbit+dx*.007,-1.1,1.1);
+  filmView.tilt=clamp(filmView.tilt+dy*.006,-.55,.55);
+  filmDrag=[e.clientX,e.clientY];filmDirty=true;
+};
+filmCanvas.onlostpointercapture=()=>{filmDrag=null;};
+filmCanvas.onkeydown=e=>{
+  const directions={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]};
+  if(!canOrbitFilm()||!directions[e.key])return;
+  e.preventDefault();setFilmPlaying(false);
+  const [x,y]=directions[e.key];
+  filmView.orbit=clamp(filmView.orbit+x,-1.1,1.1);
+  filmView.tilt=clamp(filmView.tilt+y,-.55,.55);
+  filmDirty=true;
+};
 $('seek').oninput=e=>{seek(+e.target.value);$('film-overlay').hidden=seconds>0||filmPlaying;};
 $('fullscreen').onclick=async()=>{
   if(document.fullscreenElement) {
@@ -125,9 +164,11 @@ function readLab() {
 }
 const getIds=()=>state.compare===null?[state.sequence]:[state.sequence,state.compare];
 function setN(n, fromSlider=false) {
+  const previous=state.n;
   state.n=clamp(Math.round(n)||1,1,MAX);
   if(!fromSlider) {$('n').value=Math.log10(state.n);labProgress=Math.log10(state.n);}
   $('n-value').value=state.n;
+  if(state.n!==previous)labPulse=1;
   labDirty=true;
 }
 function setLabPlaying(value) {
@@ -220,7 +261,7 @@ function updateLab() {
   $('graph').hidden=!twoD;$('lab-world').hidden=twoD;
   $('lab-lens').hidden=!$('show-lens').checked;
   if(twoD)graph();
-  else lab.draw({...state,scene:-1,progress:0,time:0,film:false,portrait:false});
+
   $('lab-observations').innerHTML=ids.map(i=>{
     const s=sequences[i], gap=s.gap ? (s.exponential && state.n>35 ? '2^−'+state.n : format(s.gap(state.n))) : '—';
     return `<dl><dt>一般項</dt><dd>${prefix[i]}</dd><dt>項番号 n</dt><dd>${format(state.n)}</dd><dt>値</dt><dd>${valueText(s,state.n)}</dd>
@@ -286,7 +327,7 @@ function navigate() {
     $('seek').max=duration;
     $('film-download').hidden=portrait;
     $('reel-download').hidden=!portrait;
-    if(changed){seek(0);setFilmPlaying(false);}
+    if(changed){resetFilmView();seek(0);setFilmPlaying(false);}
     filmDirty=true;
   } else {
     setFilmPlaying(false);labDirty=true;quizDirty=true;
@@ -307,9 +348,11 @@ if (new URLSearchParams(location.search).has('render')) {
   };
 }
 
-artReady.then(()=>{filmDirty=true;});
+$('light-motion').checked=!reducedMotion.matches;
+$('light-motion').onchange=()=>{labDirty=true;};
+artReady.then(()=>{filmDirty=labDirty=true;});
 
-let last=performance.now();
+let last=performance.now(),lastLabDraw=0;
 function tick(now) {
   const dt=Math.min(.25,(now-last)/1000);last=now;
   if ((route==='film'||route==='reel')) {
@@ -328,7 +371,16 @@ function tick(now) {
       if(n!==state.n) setN(n,true);
       if(labProgress===6)setLabPlaying(false);
     }
+    if($('light-motion').checked){
+      labTime+=dt;
+      labPulse=Math.max(0,labPulse-dt*1.6);
+    }
+    const drawLab=labDirty||($('light-motion').checked&&now-lastLabDraw>1000/30);
     if(labDirty){updateLab();labDirty=false;}
+    if(drawLab&&!$('lab-world').hidden){
+      lab.draw({...state,scene:-1,progress:0,time:labTime,motion:$('light-motion').checked?labPulse:0,film:false,portrait:false});
+      lastLabDraw=now;
+    }
   }
   if (route==='quiz'&&quizProgress!==null&&(quizProgress<8||quizDirty)){
     quizProgress=Math.min(8,quizProgress+dt);

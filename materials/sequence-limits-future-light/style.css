@@ -101,3 +101,7 @@ footer{color:var(--muted);text-align:center;margin:2.5rem 0 1.5rem;font-size:.77
 .film-content .lens{background:linear-gradient(145deg,#040814e8,#111624b8);border-color:#ebc17399;box-shadow:0 0 20px #ecad392c,inset 0 0 16px #67c5ff17}
 .film-content .lens-name::before{width:1.15em;height:1.15em;border:2px double #ffdf9f;outline:1px solid #cbb28575}
 #film-caption{background:#050811d1;border-color:#f4c78062}
+#film-world.orbit-enabled{touch-action:none;cursor:grab}
+#film-world:active,#lab-world:active{cursor:grabbing}
+.view-hint{color:var(--muted,#adbdcb);font-size:.85rem}
+.render-mode .film-links{display:none!important}

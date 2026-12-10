@@ -18,7 +18,7 @@
   </section>
   <section id="cinema" aria-label="映画">
     <div class="player" id="player">
-      <canvas id="film-world" aria-label="数列の項を光の粒子として描いた立体空間"></canvas>
+      <canvas id="film-world" tabindex="0" aria-label="数列の立体空間。説明場面ではドラッグまたは矢印キーで視点を動かす"></canvas>
       <div class="film-content">
         <div class="film-heading"><span id="scene-count"></span><strong id="scene-title"></strong><div id="film-equation"></div></div>
         <aside id="film-lens" class="lens glass"><div class="lens-name">未来観測レンズ</div><div id="film-observation"></div></aside>
@@ -32,10 +32,11 @@
       <button id="play-film" type="button">再生</button><button id="restart-film" type="button">最初から</button>
       <label class="scrubber"><span id="clock">0:00 / 2:30</span><input id="seek" aria-label="再生位置" type="range" min="0" max="150" step=".05" value="0"></label>
       <label>速度 <select id="film-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <button id="reset-film-view" type="button">視点を戻す</button>
       <button id="fullscreen" type="button">全画面</button>
     </div>
     <div id="chapters" class="chapters" aria-label="シーン選択"></div>
-    <div class="film-links">
+    <div class="film-links"><span class="view-hint">説明画面はドラッグで視点を移動できます。</span>
       <a class="action" href="#lab">数列を観測する →</a>
       <a id="film-download" class="action" download="future-light-150s.mp4">本編 MP4を保存</a>
       <a id="reel-download" class="action" download="future-light-30s.mp4" hidden>縦型版 MP4を保存</a>
@@ -52,6 +53,7 @@
         </div>
         <div class="transport">
           <button id="lab-play" type="button">自動再生</button><button id="reset" type="button">リセット</button>
+          <label><input id="light-motion" type="checkbox" checked> 光の動き</label>
           <label>速度 <select id="lab-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
           <label>視点 <select id="view"><option>3D</option><option>2D</option></select></label>
           <label>拡大 <input id="zoom" type="range" min="0.5" max="2" step=".05" value="1"></label>

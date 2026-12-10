@@ -177,7 +177,41 @@ export class World {
     if(p>.4) this.text([0,-1,z+11],'n → ∞',palette.white,15);
     this.ctx.restore();
   }
-  chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false}) {
+  lightFlow(s,n,time,zn,yn,y0,color,motion) {
+    const divergence=s.kind==='positive'||s.kind==='negative';
+    const direction=s.kind==='negative'?-1:1;
+    const spread=s.kind==='finite' ? 1+Math.min(5,Math.abs(yn-y0)*3) : 5;
+    for(let i=0;i<68;i++){
+      const seed=i+89;
+      const phase=(random(seed)%1+time*(divergence?.31:.24))%1;
+      const gain=Math.sin(phase*Math.PI);
+      const x=(random(seed*7)%1-.5)*17;
+      const z=zn+1+(random(seed*3)%1)*29;
+      const y=yn+(random(seed*11)%1-.5)*12;
+      const length=.035+.11*(random(seed*13)%1);
+      const point=t=>{
+        if(divergence)return [x*(.75+t*.3),y+direction*(t-.5)*25,z-t*4];
+        if(s.kind==='finite')return [x*(1-t)*.73,y0+(y-y0)*(1-t)*spread/6,z+t*20];
+        const side=(i+n)%2===0?1:-1;
+        return [x*(.8-t*.35),yn+side*(.65+.45*Math.sin(t*5+seed)),z+t*16];
+      };
+      const hue=s.kind==='oscillation'?((i+n)%2?palette.violet:palette.green):color;
+      const a=point(Math.max(0,phase-length)),b=point(phase);
+      this.line(a,b,hue,5,.10*gain);
+      this.line(a,b,hue,1.4,.66*gain);
+      if(i%5===0)this.glow(b,hue,.27,.65*gain,false);
+    }
+    if(motion>0){
+      const radius=1+(1-motion)*6;
+      const alpha=motion*.65;
+      for(let i=0;i<36;i++){
+        const a=i*Math.PI/18,b=(i+1)*Math.PI/18;
+        this.line([Math.cos(a)*radius,yn,zn+Math.sin(a)*radius],
+          [Math.cos(b)*radius,yn,zn+Math.sin(b)*radius],color,2,alpha);
+      }
+    }
+  }
+  chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false,motion=0}) {
     const {height:h}=this;
     const centered=film&&(scene===1||scene===2||scene===6);
     const scale=film ? scaleFor(scene,n) : 1;
@@ -192,22 +226,12 @@ export class World {
     const run=film ? Math.sin(progress*Math.PI)*2.5 : 0;
     const eye=[lateral,yn+cameraHeight,zn-8-Math.abs(Math.sin(orbit))*3+run];
     const target=[0,film ? yn*.65 : yn,zn+8];
-    if (film && scene===1 && progress>.37) {eye[0]=.38+drift*.2;eye[1]=yn*.45+.035;eye[2]=zn-4.5+run*.5;}
-    if (film && scene===5) eye[1]=mix(yn+.8,5.6,smooth((progress-.54)*2.3));
+    if (film && scene===1 && progress>.37) {eye[0]=.38+drift*.2+Math.sin(orbit)*5;eye[1]=yn*.45+.035+Math.sin(tilt)*3;eye[2]=zn-4.5+run*.5;}
+    if (film && scene===5) eye[1]=mix(yn+.8,5.6,smooth((progress-.54)*2.3))+Math.sin(tilt)*5;
     this.view(x,0,width,h,eye,target,zoom);
-    if(film){
-      const picture=s.kind==='positive'?'ascent':s.kind==='negative'?'descent':s===sequences[6]?'oscillation':'focus';
-      plate(this.ctx,picture,this.viewport,time,progress,scene===6?.50:.86);
-      if(scene===3||scene===4){
-        const direction=scene===3?1:-1;
-        for(let i=1;i<=35;i++){
-          const angle=i*2.39, drift=(time*.5+random(i))%1;
-          const z=zn-5.5+drift*27,d=Math.sin(angle)*7;
-          const y=yn+((random(i*13)%1)-.5)*16;
-          this.line([d,y,z],[d,y+direction*(.17+1.3*(1-drift)),z],color,1.1,.42*(1-drift));
-        }
-      }
-    }
+    const picture=s.kind==='positive'?'ascent':s.kind==='negative'?'descent':s.kind==='oscillation'?'oscillation':'focus';
+    plate(this.ctx,picture,this.viewport,time,progress,film?(scene===6?.52:.73):.30,orbit,tilt);
+    this.lightFlow(s,n,time,zn,yn,y0,color,motion);
     const left=-8,right=8,start=Math.max(-8,Math.floor(zn/3)*3-15),end=Math.max(44,zn+25);
     for(let z=start;z<end;z+=3){
       this.line([left,-3,z],[right,-3,z],color,1,.21);
