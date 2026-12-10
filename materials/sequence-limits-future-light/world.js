@@ -1,3 +1,4 @@
+import { cameraAt } from './film-camera.js';
 import { plate } from './cinematography.js';
 import { MAX, sequences, format, plottedValue, scaleFor } from './model.js';
 
@@ -38,13 +39,18 @@ export class World {
       this.canvas.height = this.height = h;
     }
   }
-  view(x,y,w,h,eye,target,zoom=1) {
+  view(x,y,w,h,eye,target,zoom=1,bank=0) {
     const {ctx} = this;
     this.viewport = [x,y,w,h];
     this.eye = eye;
     this.forward = unit(sub(target,eye));
     this.right = unit(cross([0,1,0],this.forward));
     this.up = cross(this.forward,this.right);
+    if(bank){
+      const right=this.right,up=this.up;
+      this.right=right.map((x,i)=>x*Math.cos(bank)+up[i]*Math.sin(bank));
+      this.up=up.map((x,i)=>x*Math.cos(bank)-right[i]*Math.sin(bank));
+    }
     this.focal = Math.min(w,h)*1.04*zoom;
     ctx.save();
     ctx.beginPath();
@@ -152,8 +158,11 @@ export class World {
     this.ctx.restore();
   }
   tunnel(t,p) {
-    const z=13+t*18;
-    this.view(0,0,this.width,this.height,[Math.sin(t)*.36,Math.sin(t*.7)*.25,z],[0,0,z+18]);
+    const flight=Math.max(0,(p-.40)/.60);
+    const speed=.32+.68*Math.sin(flight*Math.PI);
+    const z=13+57*flight+240*flight**2;
+    this.view(0,0,this.width,this.height,[Math.sin(flight*6)*1.1,Math.sin(flight*8)*.55,z],
+      [0,0,z+18],1.12+speed*.15,Math.sin(flight*5)*.16);
     const c=palette.gold;
     const lens=Math.max(0,1-Math.abs(p-.47)*12);
     plate(this.ctx,'tunnel',this.viewport,t,p);
@@ -173,9 +182,25 @@ export class World {
       }
       this.face([[-s,-s,k],[s,-s,k],[s,-s,k+3],[-s,-s,k+3]],'#815321',.10);
     }
+    this.dollyStreaks(t,speed,c,0);
     this.glow([0,0,z+85],palette.white,6,.48);
     if(p>.4) this.text([0,-1,z+11],'n → ∞',palette.white,15);
     this.ctx.restore();
+  }
+  dollyStreaks(time,speed,color,vertical) {
+    for(let i=0;i<54;i++){
+      const seed=i+190;
+      const cycle=(random(seed)%1+time*(.56+speed*.68))%1;
+      const angle=seed*2.39996;
+      const radius=3+(random(seed*7)%1)*8;
+      const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+      const depth=3+(1-cycle)*36;
+      const a=this.project([x,y,depth]);
+      const b=this.project([x,y-vertical*(1+speed*4),depth+3+speed*9]);
+      const alpha=Math.sin(cycle*Math.PI)*(.09+.40*speed);
+      this.screenLine(a,b,color,4,alpha*.28);
+      this.screenLine(a,b,color,1.25,alpha);
+    }
   }
   lightFlow(s,n,time,zn,yn,y0,color,motion) {
     const divergence=s.kind==='positive'||s.kind==='negative';
@@ -211,7 +236,7 @@ export class World {
       }
     }
   }
-  chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false,motion=0}) {
+  chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false,motion=0,recap=false}) {
     const {height:h}=this;
     const centered=film&&(scene===1||scene===2||scene===6);
     const scale=film ? scaleFor(scene,n) : 1;
@@ -219,18 +244,17 @@ export class World {
     const yn=height(s,n,scale,centered);
     const y0=centered?0:s.limit||0;
     const color=s.kind==='positive'?palette.blue:s.kind==='negative'?palette.red:palette.gold;
-    const dynamicX=scene===2 ? 5*Math.cos(progress*5) : scene===5 ? 2.1+2*smooth(progress) : 2.4;
-    const drift=film ? .48*Math.sin(time*.28):0;
-    const lateral=dynamicX+Math.sin(orbit)*7+drift;
-    const cameraHeight=(scene===2?5.5-3.2*smooth(progress):scene===3?-1:scene===4?2.6:2.1)+Math.sin(tilt)*5;
-    const run=film ? Math.sin(progress*Math.PI)*2.5 : 0;
-    const eye=[lateral,yn+cameraHeight,zn-8-Math.abs(Math.sin(orbit))*3+run];
-    const target=[0,film ? yn*.65 : yn,zn+8];
-    if (film && scene===1 && progress>.37) {eye[0]=.38+drift*.2+Math.sin(orbit)*5;eye[1]=yn*.45+.035+Math.sin(tilt)*3;eye[2]=zn-4.5+run*.5;}
-    if (film && scene===5) eye[1]=mix(yn+.8,5.6,smooth((progress-.54)*2.3))+Math.sin(tilt)*5;
-    this.view(x,0,width,h,eye,target,zoom);
+    const shot=film&&!recap&&scene>=1&&scene<=6 ? cameraAt(scene,progress) : null;
+    const lateral=(shot?.x??2.4)+Math.sin(orbit)*7;
+    const cameraHeight=(shot?.y??2.1)+Math.sin(tilt)*5;
+    const distance=(shot?.distance??8)+Math.abs(Math.sin(orbit))*3;
+    const eye=[lateral,yn+cameraHeight,zn-distance];
+    const target=[0,yn,zn+(shot?2.8:8)];
+    this.view(x,0,width,h,eye,target,zoom*(shot?.zoom??1),shot?.bank??0);
     const picture=s.kind==='positive'?'ascent':s.kind==='negative'?'descent':s.kind==='oscillation'?'oscillation':'focus';
-    plate(this.ctx,picture,this.viewport,time,progress,film?(scene===6?.52:.73):.30,orbit,tilt);
+    plate(this.ctx,picture,this.viewport,time,progress,film?(scene===6?.52:.73):.30,
+      orbit+(shot?.x??0)*.095,tilt+(shot?.y??0)*.06);
+    if(shot)this.dollyStreaks(time,shot.speed,color,s.kind==='positive'?1:s.kind==='negative'?-1:0);
     this.lightFlow(s,n,time,zn,yn,y0,color,motion);
     const left=-8,right=8,start=Math.max(-8,Math.floor(zn/3)*3-15),end=Math.max(44,zn+25);
     for(let z=start;z<end;z+=3){
@@ -363,7 +387,7 @@ export class World {
           const cw=wide?w/4:w/2,ch=wide?h:h/2,left=wide?i*cw:i%2*cw,top=wide?0:Math.floor(i/2)*ch;
           ctx.translate(left,top);
           this.height=ch;
-          this.chamber(sequences[id],id===0?10:11,{...frame,scene:i+1,width:cw,x:0});
+          this.chamber(sequences[id],id===0?10:11,{...frame,scene:i+1,width:cw,x:0,recap:true});
           this.height=h;
           ctx.restore();
         });

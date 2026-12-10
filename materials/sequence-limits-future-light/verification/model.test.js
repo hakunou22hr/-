@@ -41,3 +41,18 @@ test('the comparisons use the same scale on both sides throughout the film', () 
   }
   assert.deepEqual([1,10,100,1000,10000].map(n=>scaleFor(1,n)),[1,1,10,100,1000]);
 });
+
+test('the cinematic camera pushes in, climbs and dives at the scripted beats', async () => {
+  const {cameraAt}=await import('../film-camera.js');
+  assert(cameraAt(1,.53).distance<cameraAt(1,0).distance/2);
+  assert(cameraAt(3,.54).y>cameraAt(3,.41).y+5);
+  assert(cameraAt(4,.56).y<cameraAt(4,.44).y-5);
+  assert(cameraAt(1,.42).x-cameraAt(1,.4199).x>2);
+  for(let scene=1;scene<=6;scene++){
+    for(let step=0;step<=100;step++){
+      const camera=cameraAt(scene,step/100);
+      assert(Object.values(camera).every(Number.isFinite));
+      assert(camera.distance>=3 && camera.zoom>0);
+    }
+  }
+});
