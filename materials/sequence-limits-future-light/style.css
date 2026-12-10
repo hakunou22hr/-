@@ -95,3 +95,9 @@ footer{color:var(--muted);text-align:center;margin:2.5rem 0 1.5rem;font-size:.77
 .render-mode .player{width:100%;height:100dvh;border:0;border-radius:0}
 
 .film-links{display:flex;flex-wrap:wrap;gap:1.1em;align-items:center}
+
+.film-content{ text-shadow:0 2px 5px #000, 0 0 13px #000 }
+.film-heading{padding:.65em .9em;border-left:1px solid #f4c780ab;background:linear-gradient(90deg,#06080cce,#06080c65,transparent)}
+.film-content .lens{background:linear-gradient(145deg,#040814e8,#111624b8);border-color:#ebc17399;box-shadow:0 0 20px #ecad392c,inset 0 0 16px #67c5ff17}
+.film-content .lens-name::before{width:1.15em;height:1.15em;border:2px double #ffdf9f;outline:1px solid #cbb28575}
+#film-caption{background:#050811d1;border-color:#f4c78062}

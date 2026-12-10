@@ -58,3 +58,7 @@ export function plottedValue(s,n) {
   if (Number.isFinite(value)) return Math.sign(value)*Math.log1p(Math.abs(value))*Math.LOG10E;
   return (value < 0 ? -1 : 1)*n*Math.log10(2);
 }
+
+export function scaleFor(scene,n) {
+  return scene===1 ? Math.min(1000,Math.max(1,10**Math.floor(Math.log10(n)-1))) : 1;
+}
