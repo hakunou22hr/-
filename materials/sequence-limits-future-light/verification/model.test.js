@@ -56,3 +56,20 @@ test('the cinematic camera pushes in, climbs and dives at the scripted beats', a
     }
   }
 });
+
+test('visual examples show equality before crossing each signed threshold', async () => {
+  const {explanationAt}=await import('../visual-explanation.js');
+  for(const scene of [3,4]){
+    const sign=scene===3?1:-1;
+    const a=explanationAt({scene,progress:.23});
+    const b=explanationAt({scene,progress:.29});
+    const c=explanationAt({scene,progress:.76});
+    assert.equal(a.n,10);
+    assert.equal(sign*a.n*a.n,sign*a.bound);
+    assert.equal(b.n,11);
+    assert(sign*b.n*b.n*sign>b.bound);
+    assert.equal(c.bound,1000);
+    assert(c.n*c.n>c.bound);
+  }
+  assert.equal(explanationAt({scene:2,progress:.98}).n,1000000);
+});
