@@ -1,10 +1,11 @@
+import { explanationAt, drawExplanation } from './visual-explanation.js';
 import { ready as artReady } from './cinematography.js';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import './style.css';
 import filmDownload from './films/future-light-150s.mp4?url';
 import reelDownload from './films/future-light-30s.mp4?url';
-import { MAX, sequences, labels, result, plottedValue, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt, scaleFor } from './model.js';
+import { MAX, sequences, labels, result, plottedValue, limitTex, firstTail, valueText, format, times, shortTimes, names, frameAt } from './model.js';
 import { World } from './world.js';
 
 const $ = id => document.getElementById(id);
@@ -43,14 +44,14 @@ const chapterButtons = names.map((name,i)=>{
 function filmCaption({scene,progress:p,n}) {
   if(scene===0) return p<.40?'数列は、無限の未来にどこへ向かうのか？':'項番号 n を進め、光の世界へ。';
   if(scene===1) {
-    if(p<.26) return 'n が大きくなると、0との差が小さくなる。';
-    if(p<.72) return `0 に限りなく近づく。距離を ${format(scaleFor(scene,n))} 倍にして観測。`;
+    if(p<.26) return '点から0の線までの距離が、0との差。';
+    if(p<.72) return '項番号が大きくなると、点と0の線の間が縮む。';
     if(p>.87)return '0との差は、どんな小さな正の数を決めても、ある項から先はずっとその数より小さくなる。';
     return ['どの項でも ', '\\frac{1}{n}>0', '。でも、0との差は、0.01や0.001よりも小さくできる。'];
   }
   if(scene===2) return p<.63 ? ['光の平面は高さ2。平面との差は ', '\\left|a_n-2\\right|=\\frac{1}{n}', '。'] : '収束先は0とは限らない。この数列は2に収束する。';
-  if(scene===3) return p<.35 ? '1、4、9、16、25、……。光の壁の数字が値の目印。大きな値ほど目盛りの間隔を縮めている。' : 'どれほど大きな数を決めても、ある項から先はずっとその数を上回る。';
-  if(scene===4) return p<.35 ? '−1、−4、−9、−16、−25、……。光の壁の数字が値の目印。0から離れるほど目盛りの間隔を縮めている。' : 'どれほど小さな数を決めても、ある項から先はずっとその数を下回る。';
+  if(scene===3) return p<.35 ? '目印は100。点が目印と同じ高さになるときと、越えるときを見よう。' : 'どれほど大きな数を決めても、ある項から先はずっとその数を上回る。';
+  if(scene===4) return p<.35 ? '目印は −100。点が目印と同じ高さになるときと、下回るときを見よう。' : 'どれほど小さな数を決めても、ある項から先はずっとその数を下回る。';
   if(scene===5) return p<.57 ? '奇数番目は −1、偶数番目は 1。' : '二つの高さの間隔は変わらない。一つの値に近づかず、極限は存在しない。';
   if(scene===6) return p<.45?'左右を同じ項番号で比較。左の幅は一定、右の幅は縮む。':'上下に振動しても、振れ幅が0に近づけば収束する場合がある。';
   return p<.75 ? '収束は有限の値へ。発散には正の無限大、負の無限大、振動がある。' : '数列の未来は、一般項の性質から判断する。';
@@ -68,11 +69,16 @@ function setFilmCaption(caption) {
   el.replaceChildren(before,fraction,after);
 }
 function renderFilm() {
-  const frame=frameAt(seconds,portrait);
+  const source=frameAt(seconds,portrait);
+  const lesson=explanationAt(source);
+  const frame=lesson ? {...source,n:lesson.n} : source;
   const {scene,progress:p,n,sequence}=frame;
   const s=sequences[sequence];
   $('film-world').classList.toggle('orbit-enabled',scene>0&&scene<7);
-  film.draw({...frame,...filmView,film:true});
+  const lookingAround=filmView.orbit!==0||filmView.tilt!==0;
+  const showingDiagram=lesson&&p>=.08&&p<=.91&&!lookingAround;
+  film.draw({...frame,...filmView,film:true,showingDiagram});
+  if(showingDiagram)drawExplanation(film.ctx,film.width,film.height,frame,lesson);
   text($('scene-count'),`SCENE ${String(scene+1).padStart(2,'0')} / 08`);
   text($('scene-title'),scene===0 && p>.55?'∞ ― 無限の未来を見通す光 ―':names[scene]);
   $('film-equation').hidden=scene===7;
@@ -82,7 +88,7 @@ function renderFilm() {
     math($('film-equation'),expression);
   }
   $('film-classification').hidden=scene!==7||p>.75;
-  $('film-compare').hidden=scene!==6;
+  $('film-compare').hidden=scene!==6||showingDiagram;
   if(scene===6)math($('film-compare-fraction'),sequences[7].tex);
   $('film-lens').hidden=(scene===0&&p<.4)||scene===7;
   const gap=s.gap ? '差 '+format(s.gap(n)) : '差 —';

@@ -281,7 +281,7 @@ export class World {
       }
     }
   }
-  chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false,motion=0,recap=false}) {
+  chamber(s,n,{film,scene,progress,time,width,x,parity='all',epsilon=.1,threshold=0,zoom=1,orbit=0,tilt=0,hideGuides=false,motion=0,recap=false,showingDiagram=false}) {
     const {height:h}=this;
     const labels=[];
     const centered=film&&(scene===1||scene===2||scene===6);
@@ -413,7 +413,7 @@ export class World {
       this.line([0,y0,zn],[0,yn,zn],palette.white,2,.88);
       this.glow([0,y0,zn],palette.white,.15,.65,false);
     }
-    this.numberLabels(labels);
+    if(!showingDiagram)this.numberLabels(labels);
     this.ctx.restore();
   }
   draw(frame) {

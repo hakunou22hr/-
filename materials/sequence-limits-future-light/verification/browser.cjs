@@ -46,7 +46,7 @@ await page.locator('#player').screenshot({path:path+'/scene-2-fraction.png'});
 await seek(42);
 await page.locator('#film-caption .mfrac').waitFor({state:'visible'});
 await seek(57);
-assert.match(await page.locator('#film-caption').innerText(),/目盛りの間隔を縮め/);
+assert.match(await page.locator('#film-caption').innerText(),/目印は100/);
 await page.locator('#player').screenshot({path:path+'/scene-4-scale.png'});
 const canvasFrame=id=>page.locator(id).evaluate(el=>el.toDataURL());
 await seek(21);
