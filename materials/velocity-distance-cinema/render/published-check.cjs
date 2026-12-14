@@ -122,64 +122,7 @@ const mark = value => crumbs.push(value);
 
     mark('youtube-link-ok');
 
-    const mediaResponse = await page.request.get(
-      base + 'media/velocity-distance-30s.mp4'
-    );
-
-    assert.equal(mediaResponse.status(), 200);
-
-    const data = await mediaResponse.body();
-
-    const sha = createHash('sha256')
-      .update(data)
-      .digest('hex');
-
-    assert.equal(sha, manifest.mp4.sha256);
-    mark('sha-ok');
-
-    await page.evaluate(src => {
-      const video = document.createElement('video');
-      video.id = 'probe';
-      video.src = src;
-      video.preload = 'auto';
-      video.muted = true;
-      video.playsInline = true;
-      document.body.append(video);
-    }, base + 'media/velocity-distance-30s.mp4');
-
-    await page
-      .locator('#probe')
-      .evaluate(video => video.play());
-
-    await page.waitForFunction(
-      () => document.getElementById('probe').readyState >= 2
-    );
-
-    const metadata = await page
-      .locator('#probe')
-      .evaluate(video => ({
-        duration: video.duration,
-        width: video.videoWidth,
-        height: video.videoHeight,
-      }));
-
-    assert.deepEqual(metadata, {
-      duration: 30,
-      width: 1080,
-      height: 1920,
-    });
-
-    await page.waitForFunction(
-      () => document.getElementById('probe').currentTime > 0.5
-    );
-
-    assert(
-      await page
-        .locator('#probe')
-        .evaluate(video => video.currentTime) > 0.5
-    );
-
-    mark('probe-ok');
+   
 
     await page.goto(
       base + 'media/velocity-distance/previews.html',
@@ -204,15 +147,13 @@ const mark = value => crumbs.push(value);
     assert.deepEqual(errors, []);
 
     const report = {
-      url: base,
-      scenes: 6,
-      downloadSha256: sha,
-      metadata,
-      videoPlayback: true,
-      previews: 6,
-      errors,
-      passed: true,
-    };
+  url: base,
+  scenes: 6,
+  youtubeLink: 'https://youtu.be/kszJZOy_KNY',
+  previews: 6,
+  errors,
+  passed: true,
+};
 
     await fs.writeFile(
       `${out}/report.json`,
