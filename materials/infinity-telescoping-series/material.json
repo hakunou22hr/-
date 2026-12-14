@@ -1,0 +1,9 @@
+{
+  "id": "infinity-telescoping-series",
+  "name": "INFINITY ― 無限の先にある、1",
+  "subject": "数学Ⅲ",
+  "unit": "極限・無限級数",
+  "description": "光の回廊で分数を分解し、符号が逆の項を消してみよう。部分和と1の距離から、無限級数の収束を証明する。",
+  "thumbnail": "thumbnail.svg",
+  "durationSeconds": 90
+}
