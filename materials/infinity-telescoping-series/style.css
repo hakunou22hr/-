@@ -431,3 +431,34 @@ figure {
     font-size: 17px;
   }
 }
+
+/* A single registered chalk line, revealed from left to right. */
+#room #chalk.writing {
+  width: max-content;
+  left: 56%;
+  top: 25%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #fffdef;
+  font-size: 2.65cqw;
+  padding: .16em .25em;
+  line-height: 1;
+  text-shadow: 0 0 .04em #fffae9aa, 0 0 .12em #fffce84d,
+    0 0 .42em rgba(106, 229, 255, var(--light));
+}
+#stage.short #room #chalk.writing {
+  left: 54%;
+  font-size: 5.8cqw;
+}
+#room #chalk.writing .katex {
+  display: block;
+  padding: .15em;
+  -webkit-text-stroke: .024em currentColor;
+  -webkit-mask-image: var(--grain);
+  mask-image: var(--grain);
+  -webkit-mask-size: 5.8em 5.8em;
+  mask-size: 5.8em 5.8em;
+}
+#chalk.writing .frac-line {
+  box-shadow: 0 .012em .02em currentColor, 0 -.01em .015em currentColor;
+}
