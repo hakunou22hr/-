@@ -90,16 +90,11 @@ function render() {
     chalk.style.clipPath = 'inset(0 ' + 100 * (1 - p) + '% 0 0)'
     chalk.style.textShadow =
       '0 0 ' + (opening ? clamp(t - 4.5) : 1) * 18 + 'px #41deff'
-    const teacher = $('teacher')
     const ink = chalk.firstElementChild
     const length =
       ink.getBoundingClientRect().width / chalk.getBoundingClientRect().width
-    const edge =
-      (short ? 34 : 28) + (short ? 40 : 57) * (0.5 + (p - 0.5) * length)
     chalk.style.clipPath =
       'inset(0 ' + (50 - 100 * (p - 0.5) * length) + '% 0 0)'
-    teacher.style.left = edge - 11.6 + (opening ? 0 : 1.5) + '%'
-    teacher.style.top = (opening ? 33 + 1.1 * sin(t * 14) : 35) + '%'
     caption = opening
       ? '無限に足し続けたとき、' +
         (short ? '\n' : '') +
