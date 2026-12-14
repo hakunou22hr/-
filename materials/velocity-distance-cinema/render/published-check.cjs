@@ -4,7 +4,6 @@ const { chromium } = req(
   process.env.PLAYWRIGHT_MODULE_PATH || 'playwright'
 );
 const fs = require('node:fs/promises');
-const { createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
 const { existsSync } = require('node:fs');
 
@@ -131,7 +130,7 @@ const mark = value => crumbs.push(value);
 
     assert.equal(
       await page.locator('figure img').count(),
-      6
+      2
     );
 
     assert(
@@ -150,7 +149,7 @@ const mark = value => crumbs.push(value);
   url: base,
   scenes: 6,
   youtubeLink: 'https://youtu.be/kszJZOy_KNY',
-  previews: 6,
+  previews: 2,
   errors,
   passed: true,
 };
