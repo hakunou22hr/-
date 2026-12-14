@@ -103,36 +103,6 @@ input[type='range'] {
   left: -121%;
   transform-origin: 54% 34%;
 }
-#teacher {
-  position: absolute;
-  width: 17%;
-  top: 33%;
-  mask-image: linear-gradient(black 62%, transparent 89%);
-}
-#room:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: inherit;
-  clip-path: polygon(
-    0 54%,
-    9% 54%,
-    14% 50%,
-    22% 58%,
-    30% 51%,
-    38% 54%,
-    46% 73%,
-    59% 72%,
-    66% 53%,
-    71% 53%,
-    76% 62%,
-    85% 66%,
-    93% 53%,
-    100% 53%,
-    100% 100%,
-    0 100%
-  );
-}
 #chalk {
   position: absolute;
   left: 28%;
