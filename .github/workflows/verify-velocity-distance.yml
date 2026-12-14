@@ -22,7 +22,7 @@ jobs:
         run: |
           npm install --prefix work/velocity-browser --no-package-lock playwright@1.56.1
           node work/velocity-browser/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Verify published scenes, MP4 playback and download
+      - name: Verify published scenes and YouTube link
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/work/velocity-browser/node_modules/playwright
         run: node materials/velocity-distance-cinema/render/published-check.cjs
