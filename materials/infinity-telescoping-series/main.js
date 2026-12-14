@@ -1,3 +1,4 @@
+import { chalkGrain } from './chalk'
 import { ready } from './cinema'
 import './style.css'
 import {
@@ -46,6 +47,7 @@ const pair = (k) =>
 const original = [1, 2, 3, 4].map((k) => F(k + '\\cdot ' + (k + 1)))
 const result = sum + A + '=1',
   sn = 'S_n=1-' + B
+$('chalk').style.setProperty('--grain', chalkGrain())
 let html
 function render() {
   let j = marks.findLastIndex((v) => time >= v)
@@ -70,15 +72,16 @@ function render() {
   const br = short ? '<br>' : ''
   if (classroom) {
     const opening = j === 0,
-      p = opening ? clamp(t / 5.4) : 1
+      p = opening ? clamp(t / 4.9) : 1
     const zoom = opening
-      ? 1 + 0.58 * (t / 8) ** 2 + 12 * clamp((t - 6.35) / 1.65) ** 4
+      ? 1 + 0.48 * clamp((t - 5.2) / 2.8) ** 2 + 12 * clamp((t - 6.35) / 1.65) ** 4
       : 1 + 2.7 * clamp(88.15 - t) ** 3
     room.style.transform = 'scale(' + zoom + ')'
     room.style.opacity = opening ? clamp(8 - t) : 1
     const chalk = $('chalk')
     if (chalk.dataset.scene !== String(j) + short) {
       chalk.dataset.scene = String(j) + short
+      chalk.classList.toggle('writing', opening)
       chalk.innerHTML = opening
         ? M(
             original.slice(0, 3).join('+') +
@@ -87,14 +90,9 @@ function render() {
           )
         : gold(result)
     }
+    // Reveal a fixed layout without measuring or moving its individual glyphs.
     chalk.style.clipPath = 'inset(0 ' + 100 * (1 - p) + '% 0 0)'
-    chalk.style.textShadow =
-      '0 0 ' + (opening ? clamp(t - 4.5) : 1) * 18 + 'px #41deff'
-    const ink = chalk.firstElementChild
-    const length =
-      ink.getBoundingClientRect().width / chalk.getBoundingClientRect().width
-    chalk.style.clipPath =
-      'inset(0 ' + (50 - 100 * (p - 0.5) * length) + '% 0 0)'
+    chalk.style.setProperty('--light', clamp((t - 5.35) / 1.25))
     caption = opening
       ? '無限に足し続けたとき、' +
         (short ? '\n' : '') +
