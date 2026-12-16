@@ -36,31 +36,31 @@ export function environment(c, W, H, t, poster, wave, travel) {
   const blend = clamp((t - 21.8) / 1.2),
     cosmic = clamp((t - 57) / 2)
   if (!blend || blend < 1) {
-    const a = clamp((t - 8) / 11),
-      r = poster ? 0 : PI * 2 * a * a * (3 - 2 * a)
-    const f = H * (poster ? 2.3 : 2.05),
-      z0 = poster ? 0.35 : 1 - ((travel * 0.26) % 1)
-    const x = C + (poster ? 0 : W * 0.088 * sin(t * 1.2)),
-      y = H * (poster ? 0.61 : 0.56 + 0.055 * cos(t * 1.54))
+    const f = H * (poster ? 2.3 : 2.05)
+    const z0 = poster ? 0.35 : 1 - ((travel * 0.26) % 1)
+    const x = C
+    const y = H * (poster ? 0.61 : 0.56)
     c.translate(x, y)
-    c.rotate(r)
-    // The camera moves through equally spaced portals with lateral parallax.
+    // Keep the portals upright. Light travels forward through their frames.
     for (let k = 23; k >= 0; k--) {
       const z = z0 + k,
         s = f / (z * 518)
       if (z < 0.18) continue
-      const dx = poster ? 0 : s * 85 * sin(1.8 * t),
-        dy = poster ? 0 : s * 45 * cos(t * 1.13)
       c.save()
       c.beginPath()
-      arch(c, s, dx, dy)
-      arch(c, ((s * z) / (z + 1)) * 0.98, dx, dy)
+      arch(c, s, 0, 0)
+      arch(c, ((s * z) / (z + 1)) * 0.98, 0, 0)
       c.clip('evenodd')
       c.globalAlpha = (1 - blend) * clamp(1.12 - z / 26)
-      c.drawImage(hall, dx - 836 * s, dy - 598 * s, 1672 * s, 941 * s)
+      c.drawImage(hall, -836 * s, -598 * s, 1672 * s, 941 * s)
+      if (!poster) {
+        const light = exp(-((z - 4 - ((t * 1.8) % 15)) ** 2) / 8)
+        c.globalAlpha *= light * .24
+        c.fillStyle = '#62cfff'
+        c.fillRect(-W, -H, W * 2, H * 2)
+      }
       c.restore()
     }
-    c.rotate(-r)
     c.translate(-x, -y)
   }
   if (blend > 0 && cosmic < 1) {
