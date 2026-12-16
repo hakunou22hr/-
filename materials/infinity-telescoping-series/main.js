@@ -74,7 +74,7 @@ function render() {
     const opening = j === 0,
       p = opening ? clamp(t / 4.9) : 1
     const zoom = opening
-      ? 1 + 0.48 * clamp((t - 5.2) / 2.8) ** 2 + 12 * clamp((t - 6.35) / 1.65) ** 4
+      ? 1 + 0.15 * clamp((t - 5.2) / 2.8) ** 2
       : 1 + 2.7 * clamp(88.15 - t) ** 3
     room.style.transform = 'scale(' + zoom + ')'
     room.style.opacity = opening ? clamp(8 - t) : 1

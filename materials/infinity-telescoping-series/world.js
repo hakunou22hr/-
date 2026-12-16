@@ -73,36 +73,19 @@ export function world(canvas) {
     const u = flying ? t - 59 : 0,
       high = clamp((u - 5) / 3),
       view = sin(t * 0.85),
-      s = clamp((t - 8) / 11)
-    const X =
-        W *
-        (0.5 +
-          (t < 19
-            ? 0.13 * view
-            : chain
-              ? 0.2 * sin(t * 0.91)
-              : flying
-                ? -0.25 + 0.49 * high
-                : 0.04 * view)),
-      Y =
-        H *
-        (flying
-          ? 0.48 + 0.15 * high
-          : chain
-            ? 0.48 + 0.19 * cos(t * 0.78)
-            : 0.49 + 0.08 * cos(t))
-    const roll = poster
-      ? 0
-      : t < 19
-        ? tau * s * s * (3 - 2 * s)
-        : chain
-          ? 0.45 * view
-          : flying
-            ? 0.25 * sin(u) * (1 - high)
-            : 0.06 * view
+      motion = poster ? 0 : clamp((t - 21.8) / 1.2)
+    const X = W * (0.5 + motion * (
+      chain ? 0.2 * sin(t * 0.91) : flying ? -0.25 + 0.49 * high : 0.04 * view
+    ))
+    const Y = H * (flying
+      ? 0.48 + 0.15 * high
+      : chain ? 0.48 + 0.19 * cos(t * 0.78) : 0.56 + motion * (-0.07 + 0.08 * cos(t)))
+    const roll = motion * (chain
+      ? 0.45 * view
+      : flying ? 0.25 * sin(u) * (1 - high) : 0.06 * view)
     const travel =
       t < 19
-        ? 4 * t + 20 * s * s
+        ? (96 / 19) * t
         : t < 36
           ? 96 + (t - 19) * 0.63
           : t < 59
@@ -111,8 +94,8 @@ export function world(canvas) {
               ? 127.71 + 5 * u + 7 * sin(u * 0.53)
               : 225 + 2 * (1 - Math.exp(80 - t))
     const f = portrait ? 485 : 580,
-      pan = poster ? 0 : 0.43 * sin(t * 1.43),
-      tilt = chain ? 0.64 * sin(t) : flying ? high * 0.8 : 0.28 * cos(t * 1.1)
+      pan = motion * 0.43 * sin(t * 1.43),
+      tilt = motion * (chain ? 0.64 * sin(t) : flying ? high * 0.8 : 0.28 * cos(t * 1.1))
     function project(x, y, z) {
       const k =
         (f / z) *
