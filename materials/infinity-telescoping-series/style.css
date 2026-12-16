@@ -133,10 +133,10 @@ input[type='range'] {
 }
 #poster strong {
   font:
-    normal 10cqw/1.25 Georgia,
+    normal 6cqw/1.35 Georgia,
     serif;
-  letter-spacing: 0.17em;
-  padding-left: 0.17em;
+  letter-spacing: 0.08em;
+  padding-left: 0.08em;
 }
 #poster b {
   font: 600 max(14px, 1.45cqw) system-ui;
