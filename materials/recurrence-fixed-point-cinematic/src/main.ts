@@ -2,7 +2,7 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import './style.css';
 import { clamp, describe, ease, example, fixedPoint, terms, timeline, titles, cue } from './model';
-import { World } from './world';
+import { World, cinemaReady } from './world';
 
 const get = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const math=(tex:string,displayMode=false)=>katex.renderToString(tex,{displayMode,throwOnError:true});
@@ -35,7 +35,7 @@ function paint() {
   const shot=cue(scene,u,short), hologram=get('hologram');
   if (shot.key!==cueKey) {
     const old=hologram.querySelector('.main-formula');
-    const echo=old && cueKey && (scene===3||scene===5||scene===6)?'<div class="echo" aria-hidden="true">'+old.innerHTML+'</div>':'';
+    const echo=old && cueKey.startsWith(String(scene)) && (scene===3||scene===5||scene===6)?'<div class="echo" aria-hidden="true">'+old.innerHTML+'</div>':'';
     cueKey=shot.key;
     get('heading').textContent=titles[scene];
     get('caption').textContent=shot.caption;
@@ -199,5 +199,6 @@ if(render){
   document.body.classList.toggle('render-portrait',short);
 } else requestAnimationFrame(animateLab);
 mode(short);markView(searchView);updateLab();
+void cinemaReady.then(paint);
 if(searchView==='lab')requestAnimationFrame(()=>get('lab').scrollIntoView());
-if(import.meta.env.DEV||render)Object.assign(window,{recurrenceFilm:{seek:go,state:()=>({time:position,short,playing,cue:cueKey})}});
+if(import.meta.env.DEV||render)Object.assign(window,{recurrenceFilm:{ready:cinemaReady,seek:go,state:()=>({time:position,short,playing,cue:cueKey})}});

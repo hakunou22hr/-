@@ -1,4 +1,9 @@
+import atlasUrl from '../assets/cinema-atlas.png?url';
 import { clamp, ease, mix, distances, exampleTerms, tunnelValues } from './model';
+
+const atlas = new Image();
+atlas.src = atlasUrl;
+export const cinemaReady = atlas.decode().catch(() => undefined);
 
 type Vec = [number,number,number];
 type Point = [number,number,number];
@@ -122,6 +127,56 @@ export class World {
     c.globalAlpha=1;
   }
 
+  private matte(tile:number, zoom:number, drift:number, opacity:number, rise=0) {
+    if(!atlas.naturalWidth)return;
+    const c=this.ctx, w=this.w, h=this.h;
+    const tw=atlas.naturalWidth/2, th=atlas.naturalHeight/2;
+    const scale=Math.max(w/tw,h/th)*zoom;
+    const sw=w/scale, sh=h/scale;
+    const sx=(tile%2)*tw+(tw-sw)*(.5+drift);
+    const sy=Math.floor(tile/2)*th+(th-sh)*(.5+rise);
+    c.globalAlpha=clamp(opacity);
+    c.drawImage(atlas,sx,sy,sw,sh,0,0,w,h);
+    c.globalAlpha=1;
+  }
+
+  private atmosphere(t:number, energy:number, warm=false) {
+    const color=warm?gold:cyan;
+    const c=this.ctx;
+    for(let i=0;i<88;i++){
+      const [x,y,z,k]=stars[i+40];
+      const layer=.25+z;
+      const px=((x+t*.018*layer)%1)*this.w;
+      const py=(y*.86+.06)*this.h;
+      const length=(2+energy*92)*layer;
+      if(k>.36)this.stroke([[px-length,py+length*.19,1],[px,py,1]],color,k*(.07+energy*.28),.55+z*1.35);
+      if(k>.77)this.light([px,py,1],5+10*z,color,.28+energy*.22);
+    }
+    const haze=c.createLinearGradient(0,this.h*.58,0,this.h);
+    haze.addColorStop(0,'#04081100');
+    haze.addColorStop(.52,warm?'#b56c1e18':'#307ca024');
+    haze.addColorStop(1,'#02060d92');
+    c.fillStyle=haze;c.fillRect(0,this.h*.58,this.w,this.h*.42);
+  }
+
+  private beams(x:number,y:number,strength:number,color:string) {
+    const c=this.ctx, px=x*this.w, py=y*this.h;
+    const reach=Math.max(this.w,this.h);
+    c.globalCompositeOperation='screen';
+    for(let i=0;i<13;i++){
+      const a=(i/13)*tau+.15, spread=.008+seed(i+121)*.045;
+      const length=reach*(.46+.54*seed(i+100));
+      const gradient=c.createRadialGradient(px,py,4,px,py,length);
+      gradient.addColorStop(0,color+'80');gradient.addColorStop(1,color+'00');
+      c.globalAlpha=clamp(strength*(.26+seed(i+9)*.54));
+      c.fillStyle=gradient;c.beginPath();c.moveTo(px,py);
+      c.lineTo(px+length*Math.cos(a-spread),py+length*Math.sin(a-spread));
+      c.lineTo(px+length*Math.cos(a+spread),py+length*Math.sin(a+spread));
+      c.closePath();c.fill();
+    }
+    c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  }
+
   private grid(t:number, energy:number, color=cyan, shift=0) {
     const floor=(x:number,z:number):Vec=>[x+Math.sin(z*.18)*shift,-2.7+Math.sin(z*.22+x*.18+t*1.15)*energy,z];
     for(let x=-24;x<=24;x+=2){
@@ -181,23 +236,10 @@ export class World {
     this.camera=[Math.sin(u*2)*1.1,.1, mix(-9,5,ease((u-.61)/.39))+u*2];
     this.tilt=.03;
     this.backdrop(t,.95,ease((u-.67)*3));
-    this.grid(t*.35,.05,indigo);
-    const vertices:Vec[]=[];
-    for(let row=0;row<=8;row++) for(let col=0;col<14;col++){
-      const lat=row/8*Math.PI, a=col/14*tau+t*.18+row*.13, r=2.32+seed(row*14+col)*.63;
-      vertices.push([Math.sin(lat)*Math.cos(a)*r,Math.cos(lat)*r,9+Math.sin(lat)*Math.sin(a)*r]);
-    }
-    const c=this.ctx;
-    for(let row=0;row<8;row++) for(let col=0;col<14;col++){
-      const i=row*14+col,j=row*14+(col+1)%14;
-      for(const indices of [[i,j,i+14],[j,j+14,i+14]]) {
-        const p=indices.map(k=>this.project(vertices[k]));
-        if(p.some(v=>!v))continue;
-        c.beginPath();p.forEach((v,k)=>k?c.lineTo(v![0],v![1]):c.moveTo(v![0],v![1]));c.closePath();
-        c.fillStyle=seed(i)>.77?'#24507158':'#14244b84';c.fill();
-        this.stroke(p,seed(i)>.75?cyan:indigo,(.16+seed(i)*.52)*ease(u*5),.7,true);
-      }
-    }
+    const rush=ease((u-.64)/.36);
+    this.matte(0,1.03+u*.23+rush*.70,Math.sin(u*2.3)*.18,.96,-.045);
+    this.atmosphere(t,.15+rush*.72);
+    this.beams(.5,.49,rush*.56,cyan);
     this.ring(0,0,8,3.25+u,cyan,.4);
     this.ring(0,0,9,4.1,indigo,.36);
     this.light(this.project([0,0,7]), this.h*.34, cyan,.24);
@@ -210,6 +252,8 @@ export class World {
     this.camera=[Math.sin(u*11)*.2,Math.sin(u*9)*.24,u*36];
     this.tilt=.02*Math.sin(u*11);
     this.backdrop(t,.9,.65);
+    this.matte(1,1.045+u*.27+ease(phase)*.12,Math.sin(u*11)*.11,.93);
+    this.atmosphere(t,.64);
     for(let i=26;i>=0;i--){
       const z=(Math.floor(this.camera[2]/2.9)+i)*2.9+.1;
       const near=z-this.camera[2], color=i%3===0?indigo:cyan;
@@ -243,6 +287,8 @@ export class World {
     this.camera=[mix(-3,4,u),mix(0,5,u),mix(0,20,u)+surge*4];
     this.orbit=mix(-.29,-.1,u);this.tilt=mix(.02,-.17,u);
     this.backdrop(t,.45,frozen?0:surge*.62,frozen);
+    this.matte(2,1.06+u*.32+surge*.16,-.24+u*.43,.88,.1-u*.3);
+    this.atmosphere(frozen?34.9:t,frozen?0:.27+surge*.45);
     this.grid(t*.62,u*.95,cyan,u*.65);
     for(let i=0;i<108;i++){
       const x=(seed(i+30)-.5)*57,z=4+seed(i+103)*75;
@@ -273,7 +319,11 @@ export class World {
 
   private fixed(u:number,t:number) {
     this.city(1,34.9,true);
-    const c=this.ctx;c.fillStyle='rgba(5,7,22,.58)';c.fillRect(0,0,this.w,this.h);
+    const c=this.ctx;c.fillStyle='rgba(5,7,22,.50)';c.fillRect(0,0,this.w,this.h);
+    const ignition=ease((u-.52)*5);
+    this.matte(3,1.08+u*.39,.12-u*.18,.31+ignition*.60,-.15);
+    this.atmosphere(ignition>0?t:34.9,.06+ignition*.17,true);
+    this.beams(.5,.57,ignition*.77,gold);
     this.camera=[.15*(1-u),.32,mix(-4,2.6,ease(u))];this.orbit=.05*(1-u);this.tilt=0;
     const p:Point=[this.w*.5,this.h*.57,1];
     for(let i=0;i<4;i++)this.ring(0,-.48,7,1.06+i*.47,i===1?gold:indigo,.22+ease(u*3)*.32,0,96);
@@ -296,7 +346,6 @@ export class World {
         }),gold,warp*.21,1);
       }
     }
-    void t;
   }
 
   private numberLine(u:number,t:number,p:number, progress:number, values:number[], fixed:number, relative:number, lab=false, activeIndex?:number, showFixed=true) {
@@ -304,6 +353,10 @@ export class World {
     const turn = lab?Math.sin(relative*Math.PI)*.45:Math.sin(zoom*Math.PI)*1.38;
     this.camera=[0,.12,-7.5];this.orbit=turn;this.tilt=.13;this.horizon=lab?.49:.61;
     this.backdrop(t,.28,Math.abs(turn)*.45);
+    if(!lab){
+      this.matte(2,1.07+progress*.34,(zoom-.5)*.31,.54,.23);
+      this.atmosphere(t,.25+Math.abs(turn)*.28);
+    }
     const sign=Math.abs(p)>1?1:Math.abs(p)<1?-1:0;
     this.grid(t*.38, Math.sin(progress*Math.PI)*.63,(lab&&p<0)?indigo:cyan,sign*progress*1.55);
     this.camera=[0,0,0];this.orbit=0;this.tilt=0;
@@ -339,6 +392,12 @@ export class World {
     });
     this.light([end,y,1],36,cyan,.95);
     if(!lab){
+      const growth=Math.sin(Math.PI*fraction);
+      this.beams(end/this.w,y/this.h,growth*.52,cyan);
+      for(let i=1;i<=4;i++){
+        const x=mix(origin,end,i/4), a=(.15+i*.08)*growth;
+        this.stroke([[x,y+14,1],[x,y-this.h*(.15+i*.021),1]],gold,a,1.3);
+      }
       this.burst((fraction-.25)*1.55,end/this.w,y/this.h,cyan,n>0?.72:.24);
       this.flare(end/this.w,y/this.h,cyan,fraction>.25 ? (1-fraction)*.6 : 0);
       if(n>0 && fraction>.1)this.label([(origin+end)/2,y+28,1],'×3',gold,18);
@@ -355,6 +414,8 @@ export class World {
     this.camera=[Math.sin(u*4)*1.0,mix(-.9,.8,u),u*11-4];
     this.orbit=.1*Math.cos(u*3);this.tilt=-.04;
     this.backdrop(t,.84,.55*(1-u));
+    this.matte(1,1.17+u*.44,.16-u*.27,.57);
+    this.atmosphere(t,.49*(1-u));
     const settle=ease((u-.34)*2.7);
     this.grid(t*.55,1.1*(1-settle),indigo);
     for(let i=0;i<16;i++){
@@ -387,6 +448,9 @@ export class World {
       this.light([p[0],p[1]+this.h*.18,1],this.h*.106,gold,alpha);
       return;
     }
+    this.matte(3,1.04+ease(u)*.35,.08-u*.12,.8,-.07);
+    this.atmosphere(t,.17+ease(u)*.48,true);
+    this.beams(.5,.52,.18+ease((u-.42)*5)*.81,gold);
     for(let i=0;i<8;i++)this.ring(0,-.18,9+i*.73,1+i*.38+u*.45,i%2?gold:cyan,(.15+ease((u-.38)*4)*.19),t*.1);
     this.light(p,this.h*(.24+u*.35),gold,ease((u-.35)*4)*.6);
     ['4','3','n−1','+2'].forEach((token,i)=>{
@@ -422,6 +486,13 @@ export class World {
       case 5: this.geometric(motion,now); break;
       case 6: this.finale(reduced?.78:motion,now); break;
       case 7: this.finale(motion,now,true); break;
+    }
+    if(!reduced && (scene===0 || scene===2 || scene===3 || scene===5)){
+      const cut=ease((u-.92)/.08);
+      if(cut>0){
+        this.beams(.5,.49,cut*.85,scene===3?gold:cyan);
+        this.light([this.w*.5,this.h*.49,1],this.h*.7,scene===3?gold:cyan,cut*.55);
+      }
     }
     const c=this.ctx,g=c.createRadialGradient(this.w*.5,this.h*.48,Math.min(this.w,this.h)*.24,this.w*.5,this.h*.48,Math.max(this.w,this.h)*.69);
     g.addColorStop(0,'#02051300');g.addColorStop(1,'#02040ec7');c.fillStyle=g;c.fillRect(0,0,this.w,this.h);

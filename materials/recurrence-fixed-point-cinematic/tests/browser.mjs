@@ -7,7 +7,9 @@ const errors=[];
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   page.on('pageerror',error=>errors.push(error.message));
+  const atlasResponse=page.waitForResponse(response=>/cinema-atlas.*\.png/.test(response.url()));
   await page.goto(url);
+  assert.equal((await atlasResponse).status(),200);
   const screen=page.locator('#screen');
   const seek=async t=>page.locator('#seek').evaluate((el,t)=>{el.value=String(t);el.dispatchEvent(new Event('input'))},t);
   const chapter=page.locator('#chapters button');
