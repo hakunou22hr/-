@@ -21,6 +21,7 @@ export class World {
   private orbit = 0;
   private tilt = 0;
   private horizon = .5;
+  private reducedMotion = false;
   private sprites = new Map<string,HTMLCanvasElement>();
 
   constructor(private canvas:HTMLCanvasElement) {
@@ -142,15 +143,27 @@ export class World {
 
   private atmosphere(t:number, energy:number, warm=false) {
     const color=warm?gold:cyan;
-    const c=this.ctx;
-    for(let i=0;i<88;i++){
-      const [x,y,z,k]=stars[i+40];
-      const layer=.25+z;
-      const px=((x+t*.018*layer)%1)*this.w;
-      const py=(y*.86+.06)*this.h;
-      const length=(2+energy*92)*layer;
-      if(k>.36)this.stroke([[px-length,py+length*.19,1],[px,py,1]],color,k*(.07+energy*.28),.55+z*1.35);
-      if(k>.77)this.light([px,py,1],5+10*z,color,.28+energy*.22);
+    const c=this.ctx, count=this.w<550?64:112;
+    const advance=t*(.28+energy*.77);
+    for(let i=0;i<count;i++){
+      const [x,y,z,weight]=stars[i+40];
+      const phase=(z+1-advance*.18*(.3+weight)%1)%1;
+      const depth=2.5+phase*36;
+      const drift=t*(.13+x*.19)+z*tau;
+      const radius=1.4+y*8.7;
+      const px=Math.cos(drift)*radius, py=Math.sin(drift)*radius*.59;
+      const center=this.project([px+this.camera[0],py+this.camera[1],depth+this.camera[2]]);
+      if(!center)continue;
+      const size=clamp(center[2]*(.007+weight*.013),3.8);
+      const fade=ease(phase*10)*ease((1-phase)*9);
+      const tint=i%7===0?(warm?'#fff1ca':'#a091ff'):color;
+      if(this.reducedMotion || energy<.12){
+        this.spark([center],size,tint,fade*.28);
+        continue;
+      }
+      const smear=.13+energy*.9;
+      const history=this.project([px+this.camera[0],py+this.camera[1]-.12,depth+smear+this.camera[2]]);
+      this.spark([history,center],size,tint,fade*(.27+energy*.57));
     }
     const haze=c.createLinearGradient(0,this.h*.58,0,this.h);
     haze.addColorStop(0,'#04081100');
@@ -198,18 +211,81 @@ export class World {
     this.path(v,color,alpha,1.4);
   }
 
-  private burst(u:number,x:number,y:number,color:string,strength=1) {
-    if(u<0||u>1)return;
-    const p:Point=[x*this.w,y*this.h,1], radius=Math.min(this.w,this.h)*(u*.96+.02);
-    this.light(p,radius*.77+20,color,(1-u)*.8*strength);
-    for(let j=0;j<3;j++){
-      const r=radius*(1-j*.17);
-      const points:Point[]=Array.from({length:77},(_,i)=>[p[0]+Math.cos(i/76*tau)*r,p[1]+Math.sin(i/76*tau)*r*.57,1]);
-      this.stroke(points,color,(1-u)*strength*.58/(1+j*.28),j===0?3:1);
+  private spark(points:(Point|null)[], size:number,color:string,alpha:number) {
+    const head=points[points.length-1];
+    if(!head||alpha<.02||head[0]<-20||head[0]>this.w+20||head[1]<-20||head[1]>this.h+20)return;
+    if(points.length>1){
+      this.stroke(points,color,alpha*.28,size*4.5+.55);
+      this.stroke(points,color,alpha*.79,size+.33);
     }
-    for(let i=0;i<90;i++){
-      const a=seed(i)*tau,d=radius*(.45+seed(i+190)*1.7);
-      this.stroke([[p[0]+Math.cos(a)*d*.8,p[1]+Math.sin(a)*d*.8,1],[p[0]+Math.cos(a)*d,p[1]+Math.sin(a)*d,1]],color,(1-u)*seed(i+80)*.8,1);
+    if(size>.75)this.light(head,2.8+size*3.9,color,alpha*.79);
+    const c=this.ctx, core=Math.max(.62,size*.82);
+    c.globalAlpha=clamp(alpha);
+    c.fillStyle=size>1.1?'#fff6e9':color;
+    c.fillRect(head[0]-core/2,head[1]-core/2,core,core);
+    c.globalAlpha=1;
+  }
+
+  private converge(progress:number,x:number,y:number,color:string,strength:number) {
+    if(this.reducedMotion || progress<=0 || progress>=1)return;
+    const scale=Math.min(this.w,this.h), count=this.w<550?42:72;
+    const shutter=.035;
+    for(let i=0;i<count;i++){
+      const [angle,radius,depth,weight]=stars[i+210];
+      const point=(t:number):Point=>{
+        const p=ease((t-weight*.29)/.71);
+        const a=tau*angle+(1-p)*(1.45+depth*2.4);
+        const r=scale*(.035+(1-p)*(.12+.52*radius));
+        return [x*this.w+Math.cos(a)*r,y*this.h+Math.sin(a)*r*(.58+depth*.28),1];
+      };
+      const alpha=ease(progress*3)*(1-ease((progress-.91)*11));
+      this.spark([point(progress-shutter*2),point(progress-shutter),point(progress)],.55+depth*1.35,color,alpha*(.35+weight*.63)*strength);
+    }
+  }
+
+  private burst(u:number,x:number,y:number,color:string,strength=1) {
+    if(u<0||u>1||this.reducedMotion)return;
+    const p:Point=[x*this.w,y*this.h,1], scale=Math.min(this.w,this.h);
+    const pulse=Math.exp(-u*4);
+    const front=scale*(.016+.95*(1-Math.exp(-u*2.8)));
+    this.light(p,scale*(.10+u*.54),color,pulse*.68*strength);
+    for(let j=0;j<2;j++){
+      const r=front*(1-j*.17);
+      const wave:Point[]=Array.from({length:73},(_,i)=>{
+        const a=i/72*tau;
+        const ripple=1+Math.sin(a*9+u*6)*.026;
+        return [p[0]+Math.cos(a)*r*ripple,p[1]+Math.sin(a)*r*ripple*.66,1];
+      });
+      this.stroke(wave,color,pulse*strength*.37/(1+j*.50),j===0?2.6:1);
+    }
+    const count=this.w<550?72:134;
+    for(let i=0;i<count;i++){
+      const [angle,speed,depth,weight]=stars[i+310];
+      const age=u-weight*.12;
+      if(age<=0)continue;
+      const life=.44+depth*.52;
+      const fade=ease(age*36)*(1-ease((age/life-.50)*2));
+      const tint=i%9===0?(color===gold?'#fff0ba':'#a999ff'):color;
+      const position=(dt:number):Point=>{
+        const t=Math.max(0,age-dt);
+        const r=scale*(.015+(.29+speed*.75)*(1-Math.exp(-t*(1.6+speed*1.9))));
+        const a=angle*tau+Math.sin(depth*8+t*2)*(.05+t*.19);
+        return [p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r*(.48+depth*.37)+scale*t*t*.14,1];
+      };
+      const shutter=.020+speed*.065;
+      this.spark([position(shutter*2),position(shutter),position(0)],.37+depth*depth*1.95,tint,fade*(.35+speed*.65)*strength);
+    }
+  }
+
+  private distanceSparks(origin:number,end:number,y:number,t:number,growth:number) {
+    if(this.reducedMotion||end-origin<12)return;
+    const length=end-origin;
+    for(let i=0;i<34;i++){
+      const [x,lane,depth,weight]=stars[i+500];
+      const phase=(x+t*(.31+depth*.37))%1;
+      const curve=(p:number):Point=>[origin+p*length,y+Math.sin(p*8+lane*tau)*(1+depth*5)*Math.sin(p*Math.PI),1];
+      const fade=ease(phase*6)*ease((1-phase)*9);
+      this.spark([curve(Math.max(0,phase-.09-depth*.04)),curve(phase)],.35+depth*1.29,i%6?gold:cyan,fade*weight*(.30+growth*.64));
     }
   }
 
@@ -323,7 +399,8 @@ export class World {
     const ignition=ease((u-.52)*5);
     this.matte(3,1.08+u*.39,.12-u*.18,.31+ignition*.60,-.15);
     this.atmosphere(ignition>0?t:34.9,.06+ignition*.17,true);
-    this.beams(.5,.57,ignition*.77,gold);
+    this.beams(.5,.57,ignition*.47,gold);
+    this.converge((u-.18)/.37,.5,.57,gold,.92);
     this.camera=[.15*(1-u),.32,mix(-4,2.6,ease(u))];this.orbit=.05*(1-u);this.tilt=0;
     const p:Point=[this.w*.5,this.h*.57,1];
     for(let i=0;i<4;i++)this.ring(0,-.48,7,1.06+i*.47,i===1?gold:indigo,.22+ease(u*3)*.32,0,96);
@@ -393,7 +470,8 @@ export class World {
     this.light([end,y,1],36,cyan,.95);
     if(!lab){
       const growth=Math.sin(Math.PI*fraction);
-      this.beams(end/this.w,y/this.h,growth*.52,cyan);
+      this.beams(end/this.w,y/this.h,growth*.32,cyan);
+      this.distanceSparks(origin,end,y,t,growth);
       for(let i=1;i<=4;i++){
         const x=mix(origin,end,i/4), a=(.15+i*.08)*growth;
         this.stroke([[x,y+14,1],[x,y-this.h*(.15+i*.021),1]],gold,a,1.3);
@@ -450,7 +528,8 @@ export class World {
     }
     this.matte(3,1.04+ease(u)*.35,.08-u*.12,.8,-.07);
     this.atmosphere(t,.17+ease(u)*.48,true);
-    this.beams(.5,.52,.18+ease((u-.42)*5)*.81,gold);
+    this.beams(.5,.52,.12+ease((u-.42)*5)*.52,gold);
+    this.converge((u-.06)/.40,.5,.52,gold,1);
     for(let i=0;i<8;i++)this.ring(0,-.18,9+i*.73,1+i*.38+u*.45,i%2?gold:cyan,(.15+ease((u-.38)*4)*.19),t*.1);
     this.light(p,this.h*(.24+u*.35),gold,ease((u-.35)*4)*.6);
     ['4','3','n−1','+2'].forEach((token,i)=>{
@@ -464,17 +543,13 @@ export class World {
     if(u>=.46){
       const energy=.36+.85*Math.exp(-(u-.46)*6);
       this.flare(.5,.52,gold,energy);
-      for(let i=0;i<124;i++){
-        const a=seed(i+30)*tau, extent=Math.min(this.w,this.h)*(.33+seed(i+31)*1.04);
-        const r=extent*(.22+ease((u-.46)*1.7));
-        const point=(radius:number):Point=>[p[0]+Math.cos(a)*radius,p[1]+Math.sin(a)*radius*.68,1];
-        this.stroke([point(r),point(r+extent*.35*energy)],i%4===0?gold:cyan,energy*seed(i+32)*.67,i%6===0?1.8:.75);
-      }
+
     }
   }
 
   film(scene:number, u:number,t:number,reduced:boolean) {
     if(!this.size()) return;
+    this.reducedMotion=reduced;
     this.camera=[0,0,0];this.tilt=this.orbit=0;this.horizon=.5;
     const motion=reduced?.51:u, now=reduced?scene:t;
     switch(scene){

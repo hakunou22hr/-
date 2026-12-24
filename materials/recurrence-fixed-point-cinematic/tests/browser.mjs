@@ -24,10 +24,16 @@ try {
   await seek(89.4);
   await page.getByRole('button',{name:/^PLAY/}).click();
   await page.waitForFunction(()=>document.querySelector('#seek').value==='90');
-  await page.getByRole('button',{name:/REPLAY/}).click();
-  await page.getByRole('button',{name:/PAUSE/}).click();
+  const replay=await page.evaluate(()=>{
+    document.querySelector('#replay').click();
+    const current=document.querySelector('#seek').value;
+    const label=document.querySelector('#play').getAttribute('aria-label');
+    document.querySelector('#play').click();
+    return {current,label};
+  });
+  assert.equal(replay.current,'0');
+  assert.match(replay.label,/PAUSE/);
   const at=await page.locator('#seek').inputValue();
-  assert.ok(Number(at)<3);
   await page.waitForTimeout(160);
   assert.equal(await page.locator('#seek').inputValue(),at);
   for(const viewport of [{width:1024,height:768},{width:390,height:844},{width:844,height:390}]){
@@ -88,6 +94,24 @@ try {
       await page.screenshot({path:process.env.SCREENSHOTS+'/'+name+'.png'});
     }
   }
+  const motionPage=await browser.newPage({viewport:{width:960,height:540}});
+  await motionPage.goto(url+'?render=1&film=90');
+  await motionPage.waitForFunction(()=>window.recurrenceFilm);
+  await motionPage.evaluate(()=>window.recurrenceFilm.ready);
+  const frame=t=>motionPage.evaluate(async t=>{
+    window.recurrenceFilm.seek(t);
+    const data=await new Promise(resolve=>document.querySelector('#film').toBlob(resolve));
+    const bytes=await data.arrayBuffer();
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    return [...new Uint8Array(hash)].join(',');
+  },t);
+  await frame(12.1);
+  const initial=await frame(12.1);
+  assert.notEqual(await frame(12.24),initial,'Particles move between frames in the same cue');
+  assert.equal(await frame(12.1),initial,'Seeking restores the particle field');
+  await motionPage.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await frame(12.1),await frame(12.12),'Reduced motion holds the field within the cue');
+  await motionPage.close();
   if(process.env.REAL_TIME==='1'){
     await page.goto(url);
     await page.getByRole('button',{name:/^PLAY/}).click();
