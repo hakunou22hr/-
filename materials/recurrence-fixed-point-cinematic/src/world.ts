@@ -1,5 +1,5 @@
 import atlasUrl from '../assets/cinema-atlas.png?url';
-import { clamp, ease, mix, distances, exampleTerms, tunnelValues } from './model';
+import { clamp, ease, mix, distances, exampleTerms, blockExample, blockStep } from './model';
 
 const atlas = new Image();
 atlas.src = atlasUrl;
@@ -347,12 +347,13 @@ export class World {
   }
 
   private tunnel(u:number,t:number) {
-    const op=Math.min(5,Math.floor(u*6)), phase=u*6-op;
-    this.camera=[Math.sin(u*11)*.2,Math.sin(u*9)*.24,u*36];
-    this.tilt=.02*Math.sin(u*11);
+    const motion=this.reducedMotion?.5:u;
+    const phase=ease(motion);
+    this.camera=[0,0,motion*11];
+    this.tilt=.009*Math.sin(motion*5);
     this.backdrop(t,.9,.65);
-    this.matte(1,1.045+u*.27+ease(phase)*.12,Math.sin(u*11)*.11,.93);
-    this.atmosphere(t,.64);
+    this.matte(1,1.045+motion*.27+ease(phase)*.12,Math.sin(motion*11)*.11,.93);
+    this.atmosphere(t,.26);
     for(let i=26;i>=0;i--){
       const z=(Math.floor(this.camera[2]/2.9)+i)*2.9+.1;
       const near=z-this.camera[2], color=i%3===0?indigo:cyan;
@@ -365,20 +366,73 @@ export class World {
         this.path([[Math.cos(a)*2.7,Math.sin(a)*2.7,z],[Math.cos(a)*2.55,Math.sin(a)*2.55,z+2.9]],color,.31,1.1);
       }
     }
-    this.path([[0,-.78,this.camera[2]+.6],[0,-.78,this.camera[2]+72]],cyan,.8,2);
-    const depth=this.camera[2]+7-phase*2;
-    const p=this.project([0,-.43,depth]);
-    const hit=ease((phase-.32)*3);
-    const r= Math.min(this.w,this.h)*(.095+(op%2?-.035:.095)*hit);
-    this.light(p,r,cyan,.88);
-    this.label(p,String(tunnelValues[op+(phase>.5?1:0)]),'#e1f8ff',Math.min(this.w,this.h)*.074);
-    const gate=this.project([0,.47,depth+2.3-phase*4.6]);
-    this.label(gate,op%2?'−4':'×3',op%2?'#b9aaff':cyan,29);
-    if(op%2) for(let i=0;i<4;i++){
-      const a=(i+.5)/4*tau;
-      this.light(this.project([Math.cos(a)*hit*1.7,-.43+Math.sin(a)*hit,depth+hit]),15,indigo,hit*(1-phase));
+    this.blockDemonstration(u);
+  }
+
+  private blockDemonstration(u:number) {
+    const ctx=this.ctx, step=blockStep(u), portrait=this.h>this.w;
+    const {start,groups,removed}=blockExample;
+    const width=Math.min(this.w*(portrait?.88:.68),590);
+    const height=Math.min(this.h*(portrait?.36:.48),292);
+    const left=(this.w-width)/2, top=this.h*(portrait?.34:.32);
+    const center=this.w*.5;
+    const spacing=width*.108, rowGap=height*.22;
+    const size=Math.min(spacing*.72,rowGap*.73);
+    const startX=center-spacing*(start-1)/2-width*.035;
+    const firstRow=top+height*.24;
+    const removal=ease((u-.55)/.19);
+
+    ctx.fillStyle='#060e21e8';
+    ctx.strokeStyle='#66d6ff57';
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.roundRect(left,top,width,height,12);
+    ctx.fill();
+    ctx.stroke();
+
+    const labelSize=Math.max(10,Math.min(width*.038,20));
+    const label=['最初の数','同じ6個を3組','右下の4個を取り出す','残ったブロック'][step];
+    this.label([center,top+height*.105,1],label,'#e3f6ff',labelSize);
+    this.stroke([[left+width*.07,top+height*.79,1],[left+width*.93,top+height*.79,1]],'#4a6991',.70,1);
+
+    for(let row=0;row<groups;row++){
+      const copy=this.reducedMotion?Number(step>=1):row===0?1:ease((u-.17-(row-1)*.075)/.13);
+      if(copy<=0)continue;
+      const y=firstRow+row*rowGap*copy;
+      const color=row===0?neonCyan:row===1?neonBlue:neonViolet;
+      for(let column=0;column<start;column++){
+        const taken=row===groups-1&&column>=start-removed;
+        const lift=taken?(this.reducedMotion?Number(step===3):removal):0;
+        const x=startX+column*spacing;
+        const by=y+lift*(top+height*.895-y);
+        const glow=taken&&step>=2?neonOrange:color;
+        if(lift>0&&lift<1){
+          this.stroke([[x,y+size*.5,1],[x,by,1]],glow,.44,2);
+        }
+        this.light([x,by,1],size*.94,glow,lift>=1?.19:.50*copy);
+        ctx.globalAlpha=copy*(lift>=1?.56:1);
+        ctx.fillStyle=glow+'40';
+        ctx.strokeStyle=glow;
+        ctx.lineWidth=Math.max(1,size*.073);
+        ctx.beginPath();
+        ctx.roundRect(x-size/2,by-size/2,size,size,Math.max(2,size*.15));
+        ctx.fill();ctx.stroke();
+        ctx.fillStyle=glow;
+        ctx.fillRect(x-size*.31,by-size*.27,size*.62,Math.max(1,size*.078));
+        ctx.globalAlpha=1;
+      }
+      if(copy>.85){
+        const count=step===3&&row===groups-1?start-removed:start;
+        this.label([left+width*.89,y,1],count+'個',color,labelSize);
+      }
     }
-    this.burst((phase-.42)*1.6,.5,.58,op%2?indigo:cyan,.62);
+
+    if(step>=2){
+      this.label([left+width*.275,top+height*.895,1],'取り出す', '#ffdcad', labelSize*.84);
+      this.label([left+width*.89,top+height*.895,1],'−'+removed+'個','#ffbc78',labelSize);
+    }else{
+      this.label([center,top+height*.895,1],step===0?'1組 = 6個':'6個ずつ、3組', '#c1eafa',labelSize);
+    }
   }
 
   private city(u:number,t:number,frozen=false) {
@@ -577,7 +631,7 @@ export class World {
     const motion=reduced?.51:u, now=reduced?scene:t;
     switch(scene){
       case 0: this.artifact(motion,now); break;
-      case 1: this.tunnel(reduced?(Math.min(5,Math.floor(u*6))+.75)/6:motion,now); break;
+      case 1: this.tunnel(u,now); break;
       case 2: this.city(motion,now); break;
       case 3: this.fixed(reduced?(u<.55?.28:.79):motion,now); break;
       case 4: this.numberLine(reduced?(u<.39?.30:u<.70?.65:.99):motion,now,3,motion,exampleTerms.slice(0,3),2,0); break;

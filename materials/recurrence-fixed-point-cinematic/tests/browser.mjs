@@ -17,11 +17,11 @@ try {
     await chapter.nth(index).click();
     assert.equal(await screen.getAttribute('data-scene'),String(index));
   }
-  for(const [t,formula] of [[11,'14'],[18,'110'],[43,'c=2'],[53,'6-2=4'],[57,'14-2=12'],[62,'38-2=36'],[74,'3b_n'],[82,'+2']]){
+  for(const [t,formula] of [[8.5,'6'],[11,'6+6+6=18'],[14,'18-4'],[18,'18-4=14'],[43,'c=2'],[53,'6-2=4'],[57,'14-2=12'],[62,'38-2=36'],[74,'3b_n'],[82,'+2']]){
     await seek(t);
     assert.ok((await page.locator('#hologram .main-formula annotation').first().textContent()).includes(formula),String(t));
   }
-  for(const [time,text] of [[43,'2 → 6 → 2'],[57,'4 → 12'],[62,'12 → 36'],[82,'最後に2を足せば']]){
+  for(const [time,text] of [[11,'6個が3組で18個'],[14,'4個だけを取り出す'],[18,'6個・6個・2個'],[43,'2 → 6 → 2'],[57,'4 → 12'],[62,'12 → 36'],[82,'最後に2を足せば']]){
     await seek(time);
     assert.ok((await page.locator('#caption').innerText()).includes(text),text);
   }
@@ -94,7 +94,7 @@ try {
     await page.setViewportSize({width:1280,height:720});
     await page.goto(url+'?render=1');
     await page.waitForFunction(()=>window.recurrenceFilm);
-    for(const [name,t] of [['encounter',3],['tunnel',12],['city',30],['fixed',43],['distance',62],['geometric',74],['finale',82]]){
+    for(const [name,t] of [['encounter',3],['copies',12],['remove',15.5],['remaining',18],['city',30],['fixed',43],['distance',62],['geometric',74],['finale',82]]){
       await seek(t);
       await page.screenshot({path:process.env.SCREENSHOTS+'/'+name+'.png'});
     }

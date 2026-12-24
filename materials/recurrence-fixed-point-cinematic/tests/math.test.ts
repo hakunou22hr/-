@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {cue, describe as behavior, distances, example, fixedPoint, terms, timeline} from '../src/model';
+import {cue, describe as behavior, distances, blockExample, blockTotal, blockResult, example, fixedPoint, terms, timeline} from '../src/model';
 
 describe('固定点からの差',()=>{
   it('例の最初の項と一般項を一致させる',()=>{
@@ -18,6 +18,12 @@ describe('固定点からの差',()=>{
     expect(behavior(0,-2,2)).toContain('遠ざか');
     expect(behavior(2,3,2)).toContain('同じ位置');
     expect(behavior(0,0,2)).toContain('第2項');
+  });
+  it('ブロックの3組と残りが元の数列に一致する',()=>{
+    expect(blockExample).toEqual({start:6,groups:3,removed:4});
+    expect(blockTotal).toBe(18);
+    expect(blockResult).toBe(terms(example,2)[1]);
+    expect(cue(1,.92,false).tex).toBe('18-4=14');
   });
   it('短編は独立したカット割りを使う',()=>{
     expect(timeline(8,false).scene).toBe(1);

@@ -23,13 +23,16 @@ export const clamp = (x: number, max = 1) => Math.min(max, Math.max(x, 0));
 export const ease = (x: number) => {const t = clamp(x); return t*t*(3-2*t)};
 export const mix = (a: number, b: number, t: number) => a+(b-a)*t;
 
-export const titles = ['6からスタート','3倍して、4を引く','数がどんどん大きくなる','なぜ2が特別？','2からの距離を比べる','距離は毎回3倍','何番目でも求められる','まとめ'];
+export const titles = ['6からスタート','6個から14個へ','数がどんどん大きくなる','なぜ2が特別？','2からの距離を比べる','距離は毎回3倍','何番目でも求められる','まとめ'];
 const longCuts = [0,8,20,35,48,65,77,87,90];
 const shortCuts = [0,3,8,12,19,24,29,30];
 const shortOrder = [0,1,3,4,5,6,7];
 export const exampleTerms = terms(example, 4);
 export const distances = exampleTerms.map(value => value - 2);
-export const tunnelValues = [6,18,14,42,38,114,110];
+export const blockExample = {start:exampleTerms[0], groups:example.p, removed:-example.q};
+export const blockTotal = blockExample.start*blockExample.groups;
+export const blockResult = blockTotal-blockExample.removed;
+export const blockStep = (u:number) => u<.17?0:u<.46?1:u<.76?2:3;
 
 export function timeline(time: number, short: boolean) {
   const cuts = short ? shortCuts : longCuts;
@@ -46,8 +49,13 @@ export function cue(scene: number, u: number, short: boolean): Cue {
   switch (scene) {
     case 0: return at('a_{n+1}=\\textcolor{#80edff}{3}a_n\\textcolor{#80edff}{-4}', '最初の数は6。「3倍して4を引く」をくり返そう。',short ? undefined : 'a_1=6');
     case 1: {
-      const n = Math.min(5,Math.floor(u*6)), op = n%2 ? '-4' : '\\times 3';
-      return at(tunnelValues[n]+'\\xrightarrow{'+op+'}'+tunnelValues[n+1], n%2 ? tunnelValues[n]+' から4を引くと、次の数は '+tunnelValues[n+1]+'。' : tunnelValues[n]+' を3倍すると '+tunnelValues[n+1]+'。このあと4を引く。');
+      const step=blockStep(u);
+      const {start,groups,removed}=blockExample;
+      if(step===0)return at(String(start),'まず、光るブロックを6個並べる。');
+      if(step===1)return at(Array(groups).fill(start).join('+')+'='+blockTotal,'同じ6個の列をあと2列作る。6個が3組で18個。');
+      const subtraction=blockTotal+'-'+removed;
+      if(step===2)return at(subtraction,'色を変えた4個だけを取り出す。');
+      return at(subtraction+'='+blockResult,'残ったのは、6個・6個・2個。次の数は14。');
     }
     case 2: return at('6,\\;14,\\;38,\\;110,\\;\\ldots','6、14、38、110。たとえば10番目を一度に求められる？');
     case 3:
