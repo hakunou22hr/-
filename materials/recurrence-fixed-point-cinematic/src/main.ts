@@ -139,7 +139,7 @@ function updateLab(){
   get('plot').setAttribute('aria-label',shifted?'固定点からの差を示す数直線':'数列の最初の6項を示す数直線');
   get('behavior').textContent=found?
     c===null?(point.kind==='all'?'すべての値が固定点です。各項は初項と同じ値です。':'固定点がなく、各項に同じ q を足します。'):describe(data.a,data.p,c):
-    '各項を順番に表示します。固定点を探して、位置の変化を比べましょう。';
+    '色のついた点は数列の数です。「固定点を探す」を押すと、基準になる数がわかります。';
   let explanation='';
   if(found){
     explanation=math('c=pc+q',true);
