@@ -9,6 +9,8 @@ type Vec = [number,number,number];
 type Point = [number,number,number];
 const cyan = '#56d7ff', indigo = '#7467ff', gold = '#ffbc60';
 const tau = Math.PI*2;
+const neonCyan = '#00eaff', neonBlue = '#2687ff', neonViolet = '#b64dff';
+const neonMagenta = '#f85aff', neonGold = '#ffc12d', neonOrange = '#ff6b13';
 const seed = (i:number) => {const n = Math.sin(i*127.1+46.7)*43758.5453; return n-Math.floor(n)};
 const stars = Array.from({length:640},(_,i)=>[seed(i*4),seed(i*4+1),seed(i*4+2),seed(i*4+3)]);
 
@@ -156,14 +158,16 @@ export class World {
       if(!center)continue;
       const size=clamp(center[2]*(.007+weight*.013),3.8);
       const fade=ease(phase*10)*ease((1-phase)*9);
-      const tint=i%7===0?(warm?'#fff1ca':'#a091ff'):color;
+      const tint=warm
+        ? (i%4===0?neonOrange:neonGold)
+        : (i%7===0?neonMagenta:i%3===0?neonViolet:i%4===0?neonBlue:neonCyan);
       if(this.reducedMotion || energy<.12){
         this.spark([center],size,tint,fade*.28);
         continue;
       }
-      const smear=.13+energy*.9;
+      const smear=.22+energy*1.35;
       const history=this.project([px+this.camera[0],py+this.camera[1]-.12,depth+smear+this.camera[2]]);
-      this.spark([history,center],size,tint,fade*(.27+energy*.57));
+      this.spark([history,center],size,tint,fade*(.36+energy*.72));
     }
     const haze=c.createLinearGradient(0,this.h*.58,0,this.h);
     haze.addColorStop(0,'#04081100');
@@ -214,15 +218,34 @@ export class World {
   private spark(points:(Point|null)[], size:number,color:string,alpha:number) {
     const head=points[points.length-1];
     if(!head||alpha<.02||head[0]<-20||head[0]>this.w+20||head[1]<-20||head[1]>this.h+20)return;
+    const c=this.ctx;
+    c.globalCompositeOperation='screen';
     if(points.length>1){
-      this.stroke(points,color,alpha*.28,size*4.5+.55);
-      this.stroke(points,color,alpha*.79,size+.33);
+      const tail=points.find(p=>p!==null);
+      if(tail&&Math.hypot(head[0]-tail[0],head[1]-tail[1])>1){
+        const glow=c.createLinearGradient(tail[0],tail[1],head[0],head[1]);
+        glow.addColorStop(0,color+'00');
+        glow.addColorStop(.47,color+'46');
+        glow.addColorStop(1,color);
+        c.beginPath();
+        c.moveTo(tail[0],tail[1]);
+        for(const point of points)if(point)c.lineTo(point[0],point[1]);
+        c.strokeStyle=glow;
+        c.globalAlpha=clamp(alpha*.31);
+        c.lineWidth=size*6+1;
+        c.stroke();
+        c.globalAlpha=clamp(alpha*.94);
+        c.lineWidth=size*1.18+.45;
+        c.stroke();
+      }
     }
-    if(size>.75)this.light(head,2.8+size*3.9,color,alpha*.79);
-    const c=this.ctx, core=Math.max(.62,size*.82);
-    c.globalAlpha=clamp(alpha);
-    c.fillStyle=size>1.1?'#fff6e9':color;
+    if(size>.65)this.light(head,4+size*5.2,color,clamp(alpha*1.1));
+    c.globalCompositeOperation='screen';
+    const core=Math.max(.7,size*.91);
+    c.globalAlpha=clamp(alpha*1.18);
+    c.fillStyle=size>1.32?'#fff9f0':color;
     c.fillRect(head[0]-core/2,head[1]-core/2,core,core);
+    c.globalCompositeOperation='source-over';
     c.globalAlpha=1;
   }
 
@@ -239,7 +262,7 @@ export class World {
         return [x*this.w+Math.cos(a)*r,y*this.h+Math.sin(a)*r*(.58+depth*.28),1];
       };
       const alpha=ease(progress*3)*(1-ease((progress-.91)*11));
-      this.spark([point(progress-shutter*2),point(progress-shutter),point(progress)],.55+depth*1.35,color,alpha*(.35+weight*.63)*strength);
+      this.spark([point(progress-shutter*2),point(progress-shutter),point(progress)],.55+depth*1.35,i%4===0?neonOrange:color===gold?neonGold:neonCyan,alpha*(.40+weight*.68)*strength);
     }
   }
 
@@ -265,7 +288,7 @@ export class World {
       if(age<=0)continue;
       const life=.44+depth*.52;
       const fade=ease(age*36)*(1-ease((age/life-.50)*2));
-      const tint=i%9===0?(color===gold?'#fff0ba':'#a999ff'):color;
+      const tint=color===gold ? (i%5===0?neonOrange:neonGold) : (i%5===0?neonMagenta:i%3===0?neonViolet:neonCyan);
       const position=(dt:number):Point=>{
         const t=Math.max(0,age-dt);
         const r=scale*(.015+(.29+speed*.75)*(1-Math.exp(-t*(1.6+speed*1.9))));
@@ -273,7 +296,7 @@ export class World {
         return [p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r*(.48+depth*.37)+scale*t*t*.14,1];
       };
       const shutter=.020+speed*.065;
-      this.spark([position(shutter*2),position(shutter),position(0)],.37+depth*depth*1.95,tint,fade*(.35+speed*.65)*strength);
+      this.spark([position(shutter*2),position(shutter),position(0)],.37+depth*depth*1.95,tint,fade*(.46+speed*.74)*strength);
     }
   }
 
@@ -285,7 +308,7 @@ export class World {
       const phase=(x+t*(.31+depth*.37))%1;
       const curve=(p:number):Point=>[origin+p*length,y+Math.sin(p*8+lane*tau)*(1+depth*5)*Math.sin(p*Math.PI),1];
       const fade=ease(phase*6)*ease((1-phase)*9);
-      this.spark([curve(Math.max(0,phase-.09-depth*.04)),curve(phase)],.35+depth*1.29,i%6?gold:cyan,fade*weight*(.30+growth*.64));
+      this.spark([curve(Math.max(0,phase-.09-depth*.04)),curve(phase)],.35+depth*1.29,i%6?neonGold:neonCyan,fade*weight*(.48+growth*.78));
     }
   }
 

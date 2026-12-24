@@ -23,7 +23,7 @@ export const clamp = (x: number, max = 1) => Math.min(max, Math.max(x, 0));
 export const ease = (x: number) => {const t = clamp(x); return t*t*(3-2*t)};
 export const mix = (a: number, b: number, t: number) => a+(b-a)*t;
 
-export const titles = ['漸化式との遭遇','数列トンネル','急速に巨大化する数列','動かない点 c','2を基準に世界を見る','等比数列への変身','一般項の形成','余韻'];
+export const titles = ['6からスタート','3倍して、4を引く','数がどんどん大きくなる','なぜ2が特別？','2からの距離を比べる','距離は毎回3倍','何番目でも求められる','まとめ'];
 const longCuts = [0,8,20,35,48,65,77,87,90];
 const shortCuts = [0,3,8,12,19,24,29,30];
 const shortOrder = [0,1,3,4,5,6,7];
@@ -44,27 +44,27 @@ type Cue = {tex:string; caption:string; key:string; secondary?:string};
 export function cue(scene: number, u: number, short: boolean): Cue {
   const at = (tex:string, caption:string, secondary?:string): Cue => ({tex, caption, secondary, key:scene+tex});
   switch (scene) {
-    case 0: return at('a_{n+1}=\\textcolor{#80edff}{3}a_n\\textcolor{#80edff}{-4}', '前の項を3倍して、4を引く。',short ? undefined : 'a_1=6');
+    case 0: return at('a_{n+1}=\\textcolor{#80edff}{3}a_n\\textcolor{#80edff}{-4}', '最初の数は6。「3倍して4を引く」をくり返そう。',short ? undefined : 'a_1=6');
     case 1: {
       const n = Math.min(5,Math.floor(u*6)), op = n%2 ? '-4' : '\\times 3';
-      return at(tunnelValues[n]+'\\xrightarrow{'+op+'}'+tunnelValues[n+1], n%2 ? '4を引いて、次の項になる。' : 'いまの項を3倍する。');
+      return at(tunnelValues[n]+'\\xrightarrow{'+op+'}'+tunnelValues[n+1], n%2 ? tunnelValues[n]+' から4を引くと、次の数は '+tunnelValues[n+1]+'。' : tunnelValues[n]+' を3倍すると '+tunnelValues[n+1]+'。このあと4を引く。');
     }
-    case 2: return at('6,\\;14,\\;38,\\;110,\\;\\ldots','何度も計算せずに、第n項を求められるだろうか。');
+    case 2: return at('6,\\;14,\\;38,\\;110,\\;\\ldots','6、14、38、110。たとえば10番目を一度に求められる？');
     case 3:
-      if (u < .35) return at('c=3c-4','同じ操作をしても、値が変わらない数を探す。');
-      if (u < .55) return at('2c=4','両辺から c を引き、整理する。');
-      return at('\\textcolor{#ffd58b}{c=2}','2を3倍して4を引くと、また2になる。','3\\cdot2-4=2');
+      if (u < .35) return at('c=3c-4','「3倍して4を引く」と元に戻る数を c とおこう。');
+      if (u < .55) return at('2c=4','右の 3c から左の c を引くと 2c。2c が4なら c は2。');
+      return at('\\textcolor{#ffd58b}{c=2}','2 → 6 → 2。元に戻るこの2を「固定点」と呼ぶ。','3\\cdot2-4=2');
     case 4: {
       const n = u < .39 ? 0 : u < .70 ? 1 : 2;
-      return at(exampleTerms[n]+'-2='+distances[n],'2から右へ '+distances[n]+'。距離は一つ先の項で3倍になる。',n===0 ? undefined : distances[n-1]+'\\xrightarrow{\\times 3}'+distances[n]);
+      return at(exampleTerms[n]+'-2='+distances[n],n===0?'6は、2から右に4。まずこの距離を見ておこう。':'2からの距離は '+distances[n-1]+' → '+distances[n]+'。前の距離の3倍だ。',n===0 ? undefined : distances[n-1]+'\\xrightarrow{\\times 3}'+distances[n]);
     }
     case 5:
-      if (u < .32) return at('a_{n+1}-2=3(a_n-2)','漸化式の両辺から2を引く。');
-      if (u < .61) return at('b_n=a_n-2','2からの差を、新しい数列の項にする。','b_1=6-2=4');
-      return at('b_{n+1}=3b_n','新しい数列は、初項4、公比3の等比数列。','4,\\;12,\\;36,\\;108,\\;\\ldots');
+      if (u < .32) return at('a_{n+1}-2=3(a_n-2)','次の数から2を引くと 3aₙ−6。これは前の数と2の差の3倍。','3a_n-4-2=3a_n-6');
+      if (u < .61) return at('b_n=a_n-2','「元の数 − 2」を bₙ と呼ぼう。最初は 6 − 2 = 4。','b_1=6-2=4');
+      return at('b_{n+1}=3b_n','4、12、36、108。毎回同じ数を掛けて進むので「等比数列」。','4,\\;12,\\;36,\\;108,\\;\\ldots');
     case 6:
-      if (u < .46) return at('b_n=4\\cdot3^{n-1}','初項4に、3を n−1 回掛ける。');
-      return at('\\boxed{a_n=4\\cdot3^{n-1}\\textcolor{#ffd58b}{+2}}','差に2を戻すと、元の数列の一般項になる。');
-    default: return at('a_{n+1}-c=p(a_n-c)', short ? '基準を変えると、規則が見える。' : '基準を変えると、等比数列が見える。');
+      if (u < .46) return at('b_n=4\\cdot3^{n-1}','最初は4。2番目なら3を1回、n番目なら n−1 回掛ける。');
+      return at('\\boxed{a_n=4\\cdot3^{n-1}\\textcolor{#ffd58b}{+2}}','求めたのは2からの差。最後に2を足せば、元の数になる。',String.raw`a_2=12+2=14`);
+    default: return at(String.raw`6,14,38\;\longrightarrow\;4,12,36`,'2を引いて3倍の規則を見つけ、最後に2を足す。');
   }
 }

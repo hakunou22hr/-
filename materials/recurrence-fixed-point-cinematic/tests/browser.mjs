@@ -21,6 +21,11 @@ try {
     await seek(t);
     assert.ok((await page.locator('#hologram .main-formula annotation').first().textContent()).includes(formula),String(t));
   }
+  for(const [time,text] of [[43,'2 → 6 → 2'],[57,'4 → 12'],[62,'12 → 36'],[82,'最後に2を足せば']]){
+    await seek(time);
+    assert.ok((await page.locator('#caption').innerText()).includes(text),text);
+  }
+  assert.ok((await page.locator('#hologram annotation').allTextContents()).some(tex=>tex==='a_2=12+2=14'));
   await seek(89.4);
   await page.getByRole('button',{name:/^PLAY/}).click();
   await page.waitForFunction(()=>document.querySelector('#seek').value==='90');
