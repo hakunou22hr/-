@@ -80,3 +80,7 @@ input[type="range"]{flex:1;min-width:55px;accent-color:#63d7ff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.echo{display:none}}
 .downloads{display:flex;justify-content:flex-end;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.86rem}
 .render .downloads{display:none}
+
+/* Leave a clear gap between the equation and the manipulable blocks. */
+.screen[data-scene="1"] .hologram{top:15%}
+.screen.portrait[data-scene="1"] .hologram{top:22%}

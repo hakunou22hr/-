@@ -5,5 +5,5 @@
   "unit": "数列・漸化式・等比数列",
   "description": "動かない点を探し、固定点からの差が等比数列になることを発見する。90秒映画・縦型30秒映画・数直線の操作教材。",
   "thumbnail": "thumbnail.webp",
-  "revision": "recurrence-fixed-point-v4"
+  "revision": "recurrence-fixed-point-v5"
 }
