@@ -70,7 +70,7 @@ try {
   }
   if(process.env.VERIFY_CATALOG==='1'){
     await page.goto(new URL('../../',url).href);
-    await page.getByRole('textbox',{name:'教材を検索'}).fill('漸化式から一般項を求める');
+    await page.getByRole('searchbox',{name:'教材を検索'}).fill('漸化式から一般項を求める');
     const card=page.getByRole('link',{name:'漸化式から一般項を求めるを開く',exact:true});
     assert.ok((await card.getAttribute('href')).includes('recurrence-fixed-point-cinematic'));
     const image=card.locator('..').locator('img');
