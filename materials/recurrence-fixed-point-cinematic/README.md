@@ -37,3 +37,7 @@ node materials/recurrence-fixed-point-cinematic/render/export.mjs 30
 ```
 
 ブラウザー検証と書き出しには Playwright または `PLAYWRIGHT_MODULE` で指定した Playwright Core を使用する。書き出しには FFmpeg が必要。教材ページの動作にはどちらも不要。
+
+## 映像の改訂版
+
+`assets/cinema-atlas.png` の4つの背景画を場面ごとに切り替え、カメラの寄りと横移動に合わせて構図を変える。粒子・光束・数直線は Canvas 上で別々に描画する。固定点の発見では青い都市から金色の機構へ切り替わり、距離の場面では光帯の先端と周囲の光が連動する。

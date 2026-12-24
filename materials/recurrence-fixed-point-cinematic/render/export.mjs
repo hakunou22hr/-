@@ -15,7 +15,7 @@ try {
   const page=await browser.newPage({viewport,deviceScaleFactor:1});
   await page.goto(url+'?render=1&film='+duration);
   await page.waitForFunction(()=>window.recurrenceFilm);
-  await page.evaluate(()=>document.fonts.ready);
+  await page.evaluate(()=>Promise.all([document.fonts.ready,window.recurrenceFilm.ready]));
   const cdp=await page.context().newCDPSession(page);
   for(let i=0;i<duration*fps;i++){
     await page.evaluate(t=>window.recurrenceFilm.seek(t),i/fps);

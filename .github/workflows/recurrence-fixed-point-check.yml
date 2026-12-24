@@ -21,10 +21,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install browser
-        run: |
-          npm install --prefix /tmp/recurrence-browser playwright --no-audit --no-fund
-          /tmp/recurrence-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Wait for this revision on GitHub Pages
         uses: actions/github-script@v7
         with:
@@ -39,10 +35,26 @@ jobs:
               await new Promise(resolve=>setTimeout(resolve,10000));
             }
             throw new Error('Timed out waiting for Pages');
+      - name: Check public lesson and video responses
+        run: |
+          base=https://hakunou22hr.github.io/-/
+          for mode in '?film=90' '?film=30' '?mode=lab'; do
+            curl -fsS --retry 2 --max-time 25 "${base}materials/recurrence-fixed-point-cinematic/${mode}" -o /tmp/recurrence.html
+            grep -F '漸化式から一般項を求める' /tmp/recurrence.html
+          done
+          for seconds in 90 30; do
+            curl -fsS --retry 2 --max-time 25 -r 0-1023 "${base}media/recurrence-fixed-point-cinematic/recurrence-${seconds}s.mp4" -o /tmp/recurrence-video
+            head -c 48 /tmp/recurrence-video | grep -aq ftyp
+          done
+      - name: Install Playwright for the runner's Chrome
+        timeout-minutes: 3
+        run: |
+          echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          npm install --prefix /tmp/recurrence-browser playwright-core --no-audit --no-fund
       - name: Verify three lesson modes and MP4 downloads
         env:
           APP_URL: https://hakunou22hr.github.io/-/materials/recurrence-fixed-point-cinematic/
-          PLAYWRIGHT_MODULE: /tmp/recurrence-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: /tmp/recurrence-browser/node_modules/playwright-core/index.mjs
           VERIFY_MP4: '1'
           VERIFY_CATALOG: '1'
         run: node materials/recurrence-fixed-point-cinematic/tests/browser.mjs
