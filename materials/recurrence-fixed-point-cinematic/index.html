@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="固定点を見つけ、漸化式から一般項を求める高校数学の映画型教材。">
+<meta name="theme-color" content="#080d1d">
+<title>漸化式から一般項を求める｜教材ライブラリ</title>
+</head>
+<body>
+<main>
+<header><a href="../../">← 教材ライブラリ</a><span>数学B ／ 数列</span></header>
+<div class="intro"><h1>漸化式から一般項を求める</h1><p>動かない点を見つけると、数列の規則が姿を現す。</p></div>
+<nav class="formats" aria-label="教材の表示"><a href="?film=90" data-view="90">90秒</a><a href="?film=30" data-view="30">30秒・縦型</a><a href="?mode=lab#lab" data-view="lab">自分で動かす</a></nav>
+<section aria-label="映画">
+<div id="screen" class="screen">
+<canvas id="film" aria-hidden="true"></canvas>
+<div id="scene" class="scene"><span id="counter"></span><h2 id="heading"></h2></div>
+<div id="hologram" class="hologram"></div>
+<p id="caption" class="caption"></p>
+</div>
+<div class="transport">
+<button id="play" type="button">▶ PLAY</button><button id="replay" type="button">↺ REPLAY</button>
+<input id="seek" type="range" min="0" max="90" step="0.05" value="0" aria-label="再生位置">
+<output id="clock">0:00 / 1:30</output>
+</div>
+<nav id="chapters" class="chapters" aria-label="シーン選択"></nav>
+<div class="downloads" aria-label="動画のダウンロード"><a href="../../media/recurrence-fixed-point-cinematic/recurrence-90s.mp4" download>90秒 MP4 ↓</a><a href="../../media/recurrence-fixed-point-cinematic/recurrence-30s.mp4" download>縦型30秒 MP4 ↓</a></div>
+</section>
+<section id="lab" class="lab" aria-labelledby="lab-title">
+<div class="lab-head"><h2 id="lab-title">自分で動かす</h2><button id="reset" type="button">初期状態に戻す</button></div>
+<div class="lab-layout">
+<div class="lab-controls">
+<div id="rule" class="rule"></div>
+<div class="inputs">
+<label><span id="a-label"></span><input id="a" type="number" min="-100" max="100" step="any" value="6" aria-label="初項 a1"></label>
+<label><span id="p-label"></span><input id="p" type="number" min="-10" max="10" step="any" value="3" aria-label="係数 p"></label>
+<label><span id="q-label"></span><input id="q" type="number" min="-100" max="100" step="any" value="-4" aria-label="定数 q"></label>
+</div>
+<p id="input-error" class="message" role="status"></p>
+<div class="presets" aria-label="係数の例"><button type="button" data-p="3">離れる</button><button type="button" data-p="0.5">近づく</button><button type="button" data-p="-1">左右に往復</button></div>
+<div class="lab-actions"><button type="button" id="find">固定点を探す</button><button type="button" id="relative" disabled>cから見る</button></div>
+<div id="proof" class="proof" aria-live="polite"></div>
+</div>
+<div class="experiment"><canvas id="plot" role="img" aria-label="最初の6項と固定点を示す数直線"></canvas><p id="behavior" class="message"></p><div id="terms" class="terms" aria-label="数列の最初の6項"></div></div>
+</div>
+</section>
+</main>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
