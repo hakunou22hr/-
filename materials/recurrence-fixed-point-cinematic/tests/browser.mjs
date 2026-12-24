@@ -94,19 +94,24 @@ try {
       await page.screenshot({path:process.env.SCREENSHOTS+'/'+name+'.png'});
     }
   }
-  await page.goto(url+'?render=1&film=90');
-  await page.waitForFunction(()=>window.recurrenceFilm);
-  await page.evaluate(()=>window.recurrenceFilm.ready);
-  const frame=t=>page.evaluate(t=>{
+  const motionPage=await browser.newPage({viewport:{width:960,height:540}});
+  await motionPage.goto(url+'?render=1&film=90');
+  await motionPage.waitForFunction(()=>window.recurrenceFilm);
+  await motionPage.evaluate(()=>window.recurrenceFilm.ready);
+  const frame=t=>motionPage.evaluate(async t=>{
     window.recurrenceFilm.seek(t);
-    return document.querySelector('#film').toDataURL();
+    const data=await new Promise(resolve=>document.querySelector('#film').toBlob(resolve));
+    const bytes=await data.arrayBuffer();
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    return [...new Uint8Array(hash)].join(',');
   },t);
+  await frame(12.1);
   const initial=await frame(12.1);
   assert.notEqual(await frame(12.24),initial,'Particles move between frames in the same cue');
   assert.equal(await frame(12.1),initial,'Seeking restores the particle field');
-  await page.emulateMedia({reducedMotion:'reduce'});
+  await motionPage.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await frame(12.1),await frame(12.12),'Reduced motion holds the field within the cue');
-  await page.emulateMedia({reducedMotion:'no-preference'});
+  await motionPage.close();
   if(process.env.REAL_TIME==='1'){
     await page.goto(url);
     await page.getByRole('button',{name:/^PLAY/}).click();
