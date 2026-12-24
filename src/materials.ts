@@ -14,7 +14,7 @@ const modules = import.meta.glob('../materials/*/material.json', {
   import: 'default',
 }) as Record<string, Material>
 
-const thumbnails = import.meta.glob('../materials/*/*.svg', {
+const thumbnails = import.meta.glob('../materials/*/*.{svg,webp}', {
   eager: true, query: '?url', import: 'default',
 }) as Record<string, string>
 
